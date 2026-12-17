@@ -1,48 +1,66 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
   :root,
   [data-theme='dark'],
   .dark {
-    --bg-main: #080809;
-    --surface-card: #121216;
-    --surface-elevated: #181820;
-    --surface-border: #242430;
-    --surface-border-subtle: #1c1c24;
-    --accent-lime: #ccff00;
-    --accent-lime-hover: #b5e600;
-    --text-primary: #ffffff;
-    --text-secondary: #a1a1aa;
-    --text-muted: #71717a;
+    --bg-main: #090a0d;
+    --surface-card: #111318;
+    --surface-elevated: #181b22;
+    --surface-border: #272b36;
+    --surface-border-subtle: #1c1f28;
+    --accent: #ccff00;
+    --accent-hover: #b8e600;
+    --accent-soft: rgba(204, 255, 0, 0.14);
+    --accent-border: rgba(204, 255, 0, 0.42);
+    --accent-text: #ccff00;
+    --on-accent: #09090b;
+    --accent-lime: var(--accent);
+    --accent-lime-hover: var(--accent-hover);
+    --text-primary: #f8fafc;
+    --text-secondary: #b4bcc8;
+    --text-muted: #7d8696;
     color-scheme: dark;
   }
 
   [data-theme='light'],
   .light {
-    --bg-main: #ffffff;
-    --surface-card: #f8f8fa;
-    --surface-elevated: #f0f0f4;
-    --surface-border: #e2e2ea;
-    --surface-border-subtle: #eaeaf0;
-    --accent-lime: #ccff00;
-    --accent-lime-hover: #b5e600;
-    --text-primary: #09090b;
-    --text-secondary: #52525b;
-    --text-muted: #71717a;
+    --bg-main: #f8fafc;
+    --surface-card: #ffffff;
+    --surface-elevated: #f1f5f9;
+    --surface-border: #cbd5e1;
+    --surface-border-subtle: #e2e8f0;
+    --accent: #ccff00;
+    --accent-hover: #b8e600;
+    --accent-soft: rgba(204, 255, 0, 0.14);
+    --accent-border: rgba(204, 255, 0, 0.48);
+    --accent-text: #3f6212;
+    --on-accent: #09090b;
+    --accent-lime: var(--accent);
+    --accent-lime-hover: var(--accent-hover);
+    --text-primary: #0f172a;
+    --text-secondary: #334155;
+    --text-muted: #5b6472;
     color-scheme: light;
   }
 
   body {
     background-color: var(--bg-main);
     color: var(--text-primary);
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     letter-spacing: -0.01em;
     -webkit-font-smoothing: antialiased;
     overflow-x: hidden;
     transition: background-color 0.2s ease, color 0.2s ease;
   }
 
-  /* Custom utilitarian scrollbar */
+  /* Preserve natural colors on all photography and SVG illustrations */
+  img,
+  svg {
+    filter: none;
+  }
+
   ::-webkit-scrollbar {
     width: 6px;
     height: 6px;
@@ -65,9 +83,14 @@
 
 .font-mono-sport {
   font-family: 'JetBrains Mono', monospace;
+  font-variant-numeric: tabular-nums;
 }
 
-/* Utilitarian Theme Helper Classes */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Semantic Theme Surface & Typography Classes */
 .bg-theme-main {
   background-color: var(--bg-main);
 }
@@ -92,21 +115,43 @@
 .text-theme-muted {
   color: var(--text-muted);
 }
+
+/* Dynamic Personal Color Theme Utilities (accessible WCAG AA contrast guaranteed by themeEngine) */
+.btn-accent,
 .btn-lime {
-  background-color: #ccff00;
-  color: #09090b;
+  background-color: var(--accent);
+  color: var(--on-accent);
   font-weight: 800;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, transform 0.15s ease, opacity 0.15s ease;
 }
+.btn-accent:hover,
 .btn-lime:hover {
-  background-color: #b8e600;
+  background-color: var(--accent-hover);
 }
+.btn-accent:active,
 .btn-lime:active {
   transform: scale(0.98);
 }
-.text-lime-accent {
-  color: #ccff00;
+
+.bg-accent-solid,
+.bg-lime-solid {
+  background-color: var(--accent);
+  color: var(--on-accent);
 }
-[data-theme='light'] .text-lime-accent {
-  color: #4d7c0f; /* High contrast dark lime on light background */
+
+.text-on-accent {
+  color: var(--on-accent);
+}
+
+.text-accent,
+.text-lime-accent {
+  color: var(--accent-text);
+}
+
+.border-accent {
+  border-color: var(--accent-border);
+}
+
+.bg-accent-soft {
+  background-color: var(--accent-soft);
 }

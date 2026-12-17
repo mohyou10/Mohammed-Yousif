@@ -21,6 +21,7 @@ export const TrainingPlanner: React.FC = () => {
   const { user, updateUser, startWorkout, activeWorkout } = useApp();
 
   const [isGenerating, setIsGenerating] = useState(false);
+  const [planError, setPlanError] = useState<string | null>(null);
   const [showQuestionnaire, setShowQuestionnaire] = useState(false);
   const [activeTab, setActiveTab] = useState<'daily' | 'weekly' | 'monthly'>('daily');
 
@@ -132,6 +133,7 @@ export const TrainingPlanner: React.FC = () => {
 
   const handleGeneratePlan = async () => {
     setIsGenerating(true);
+    setPlanError(null);
     try {
       const res = await fetch('/api/training/generate-plan', {
         method: 'POST',
@@ -139,8 +141,8 @@ export const TrainingPlanner: React.FC = () => {
         body: JSON.stringify(formData)
       });
 
-      if (!res.ok) throw new Error('Failed to generate plan');
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `Plan generator returned HTTP ${res.status}`);
 
       if (data.dailyTrainingPlan && Array.isArray(data.dailyTrainingPlan)) {
         setDailyExercises(data.dailyTrainingPlan);
@@ -166,8 +168,9 @@ export const TrainingPlanner: React.FC = () => {
       });
 
       setShowQuestionnaire(false);
-    } catch (err) {
+    } catch (err: any) {
       console.error('Plan generation failed:', err);
+      setPlanError(err.message || 'Unable to generate AI training plan right now.');
     } finally {
       setIsGenerating(false);
     }
@@ -186,19 +189,19 @@ export const TrainingPlanner: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Top Header Card */}
-      <div className="bg-[#121217] border border-[#242430] rounded-sm p-5 lg:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-theme-card border border-theme rounded-sm p-5 lg:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-xs font-mono-sport text-zinc-400 mb-1">
+          <div className="flex items-center gap-2 text-xs font-mono-sport text-theme-muted mb-1">
             <span>AI TRAINING PLANNER</span>
             <span>·</span>
-            <span className="text-[#ccff00] font-bold">{user.position}</span>
+            <span className="text-accent font-bold">{user.position}</span>
             <span>·</span>
             <span>{user.trainingDaysPerWeek} Days/Week</span>
           </div>
-          <h2 className="text-xl lg:text-2xl font-bold text-white font-display">
+          <h2 className="text-xl lg:text-2xl font-bold text-theme-primary font-display">
             Personalized Professional Training Curriculum
           </h2>
-          <p className="text-xs text-zinc-300 mt-1 max-w-xl">
+          <p className="text-xs text-theme-secondary mt-1 max-w-xl">
             Custom engineered sessions built around your weaknesses: {user.weaknesses?.join(', ') || 'First touch, speed'}.
           </p>
         </div>
@@ -206,14 +209,14 @@ export const TrainingPlanner: React.FC = () => {
         <div className="flex items-center gap-3">
           <button
             onClick={() => setShowQuestionnaire(!showQuestionnaire)}
-            className="flex items-center gap-2 px-3.5 py-2.5 bg-zinc-900 border border-zinc-700 hover:border-zinc-500 text-xs text-zinc-200 font-bold rounded-sm transition-colors font-mono-sport"
+            className="flex items-center gap-2 px-3.5 py-2.5 bg-theme-elevated border border-theme hover:border-accent text-xs text-theme-primary font-bold rounded-sm transition-colors font-mono-sport cursor-pointer"
           >
-            <Sliders className="w-3.5 h-3.5 text-[#ccff00]" />
+            <Sliders className="w-3.5 h-3.5 text-accent" />
             <span>Modify Profile Inputs</span>
           </button>
           <button
             onClick={handleStartWorkoutRunner}
-            className="flex items-center gap-2 px-4 py-2.5 bg-[#ccff00] text-black font-black text-xs uppercase font-display rounded-sm hover:bg-[#b8e600] transition-all shadow-sm"
+            className="flex items-center gap-2 px-4 py-2.5 btn-accent text-xs uppercase font-display rounded-sm shadow-sm cursor-pointer"
           >
             <Play className="w-3.5 h-3.5 fill-current" />
             <span>Launch Live Session</span>
@@ -221,21 +224,27 @@ export const TrainingPlanner: React.FC = () => {
         </div>
       </div>
 
+      {planError && (
+        <div className="p-4 bg-amber-500/10 border border-amber-500/40 text-amber-700 dark:text-amber-300 text-xs rounded-sm">
+          {planError}
+        </div>
+      )}
+
       {/* 12-Question Diagnostic Form (Accordion/Modal) */}
       {showQuestionnaire && (
-        <div className="bg-[#15151e] border border-[#2d2d3d] p-5 lg:p-6 rounded-sm space-y-5 animate-in fade-in duration-200">
-          <div className="flex items-center justify-between border-b border-[#242434] pb-3">
+        <div className="bg-theme-card border border-theme p-5 lg:p-6 rounded-sm space-y-5 animate-in fade-in duration-200">
+          <div className="flex items-center justify-between border-b border-theme-subtle pb-3">
             <div>
-              <h3 className="text-sm font-bold text-white font-display uppercase tracking-wider">
+              <h3 className="text-sm font-bold text-theme-primary font-display uppercase tracking-wider">
                 Football Profile & Training Parameters
               </h3>
-              <p className="text-xs text-zinc-400">
+              <p className="text-xs text-theme-muted">
                 The AI Coach recalibrates your technical and physical load based on these 12 metrics.
               </p>
             </div>
             <button
               onClick={() => setShowQuestionnaire(false)}
-              className="text-xs text-zinc-400 hover:text-white"
+              className="text-xs text-theme-muted hover:text-theme-primary cursor-pointer"
             >
               Close
             </button>
@@ -243,20 +252,20 @@ export const TrainingPlanner: React.FC = () => {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
             <div>
-              <label className="text-zinc-400 font-mono-sport block mb-1">1. Age:</label>
+              <label className="text-theme-muted font-mono-sport block mb-1">1. Age:</label>
               <input
                 type="number"
                 value={formData.age}
                 onChange={e => setFormData({ ...formData, age: Number(e.target.value) })}
-                className="w-full p-2 bg-[#0e0e13] border border-[#262633] text-white rounded-sm"
+                className="w-full p-2 bg-theme-elevated border border-theme text-theme-primary rounded-sm focus:border-[var(--accent)] focus:outline-hidden"
               />
             </div>
             <div>
-              <label className="text-zinc-400 font-mono-sport block mb-1">2. Position:</label>
+              <label className="text-theme-muted font-mono-sport block mb-1">2. Position:</label>
               <select
                 value={formData.position}
                 onChange={e => setFormData({ ...formData, position: e.target.value as any })}
-                className="w-full p-2 bg-[#0e0e13] border border-[#262633] text-white rounded-sm"
+                className="w-full p-2 bg-theme-elevated border border-theme text-theme-primary rounded-sm focus:border-[var(--accent)] focus:outline-hidden"
               >
                 <option value="Goalkeeper">Goalkeeper</option>
                 <option value="Centre-Back">Centre-Back</option>
@@ -269,11 +278,11 @@ export const TrainingPlanner: React.FC = () => {
               </select>
             </div>
             <div>
-              <label className="text-zinc-400 font-mono-sport block mb-1">3. Skill Level:</label>
+              <label className="text-theme-muted font-mono-sport block mb-1">3. Skill Level:</label>
               <select
                 value={formData.experience}
                 onChange={e => setFormData({ ...formData, experience: e.target.value as any })}
-                className="w-full p-2 bg-[#0e0e13] border border-[#262633] text-white rounded-sm"
+                className="w-full p-2 bg-theme-elevated border border-theme text-theme-primary rounded-sm focus:border-[var(--accent)] focus:outline-hidden"
               >
                 <option value="Beginner">Beginner / Grassroots</option>
                 <option value="Intermediate">Intermediate Club Player</option>
@@ -283,11 +292,11 @@ export const TrainingPlanner: React.FC = () => {
             </div>
 
             <div>
-              <label className="text-zinc-400 font-mono-sport block mb-1">4. Preferred Foot:</label>
+              <label className="text-theme-muted font-mono-sport block mb-1">4. Preferred Foot:</label>
               <select
                 value={formData.preferredFoot}
                 onChange={e => setFormData({ ...formData, preferredFoot: e.target.value as any })}
-                className="w-full p-2 bg-[#0e0e13] border border-[#262633] text-white rounded-sm"
+                className="w-full p-2 bg-theme-elevated border border-theme text-theme-primary rounded-sm focus:border-[var(--accent)] focus:outline-hidden"
               >
                 <option value="Right">Right Foot</option>
                 <option value="Left">Left Foot</option>
@@ -296,75 +305,75 @@ export const TrainingPlanner: React.FC = () => {
             </div>
 
             <div>
-              <label className="text-zinc-400 font-mono-sport block mb-1">5. Time Per Session (Mins):</label>
+              <label className="text-theme-muted font-mono-sport block mb-1">5. Time Per Session (Mins):</label>
               <input
                 type="number"
                 value={formData.availableTime}
                 onChange={e => setFormData({ ...formData, availableTime: Number(e.target.value) })}
-                className="w-full p-2 bg-[#0e0e13] border border-[#262633] text-white rounded-sm"
+                className="w-full p-2 bg-theme-elevated border border-theme text-theme-primary rounded-sm focus:border-[var(--accent)] focus:outline-hidden"
               />
             </div>
 
             <div>
-              <label className="text-zinc-400 font-mono-sport block mb-1">6. Training Days/Week:</label>
+              <label className="text-theme-muted font-mono-sport block mb-1">6. Training Days/Week:</label>
               <input
                 type="number"
                 min="1"
                 max="7"
                 value={formData.daysPerWeek}
                 onChange={e => setFormData({ ...formData, daysPerWeek: Number(e.target.value) })}
-                className="w-full p-2 bg-[#0e0e13] border border-[#262633] text-white rounded-sm"
+                className="w-full p-2 bg-theme-elevated border border-theme text-theme-primary rounded-sm focus:border-[var(--accent)] focus:outline-hidden"
               />
             </div>
 
             <div className="md:col-span-3">
-              <label className="text-zinc-400 font-mono-sport block mb-1">7. Available Equipment:</label>
+              <label className="text-theme-muted font-mono-sport block mb-1">7. Available Equipment:</label>
               <input
                 type="text"
                 value={formData.equipment}
                 onChange={e => setFormData({ ...formData, equipment: e.target.value })}
                 placeholder="e.g. Football, 8 cones, pitch wall, rebounder"
-                className="w-full p-2 bg-[#0e0e13] border border-[#262633] text-white rounded-sm"
+                className="w-full p-2 bg-theme-elevated border border-theme text-theme-primary rounded-sm focus:border-[var(--accent)] focus:outline-hidden"
               />
             </div>
 
             <div>
-              <label className="text-zinc-400 font-mono-sport block mb-1">8. Training Location:</label>
+              <label className="text-theme-muted font-mono-sport block mb-1">8. Training Location:</label>
               <input
                 type="text"
                 value={formData.trainingLocation}
                 onChange={e => setFormData({ ...formData, trainingLocation: e.target.value })}
-                className="w-full p-2 bg-[#0e0e13] border border-[#262633] text-white rounded-sm"
+                className="w-full p-2 bg-theme-elevated border border-theme text-theme-primary rounded-sm focus:border-[var(--accent)] focus:outline-hidden"
               />
             </div>
 
             <div>
-              <label className="text-zinc-400 font-mono-sport block mb-1">9. Key Strengths:</label>
+              <label className="text-theme-muted font-mono-sport block mb-1">9. Key Strengths:</label>
               <input
                 type="text"
                 value={formData.strengths}
                 onChange={e => setFormData({ ...formData, strengths: e.target.value })}
-                className="w-full p-2 bg-[#0e0e13] border border-[#262633] text-white rounded-sm"
+                className="w-full p-2 bg-theme-elevated border border-theme text-theme-primary rounded-sm focus:border-[var(--accent)] focus:outline-hidden"
               />
             </div>
 
             <div>
-              <label className="text-zinc-400 font-mono-sport block mb-1">10. Critical Weaknesses to Fix:</label>
+              <label className="text-theme-muted font-mono-sport block mb-1">10. Critical Weaknesses to Fix:</label>
               <input
                 type="text"
                 value={formData.weaknesses}
                 onChange={e => setFormData({ ...formData, weaknesses: e.target.value })}
-                className="w-full p-2 bg-[#0e0e13] border border-[#262633] text-white rounded-sm"
+                className="w-full p-2 bg-theme-elevated border border-theme text-theme-primary rounded-sm focus:border-[var(--accent)] focus:outline-hidden"
               />
             </div>
 
             <div className="md:col-span-3">
-              <label className="text-zinc-400 font-mono-sport block mb-1">11 & 12. Primary Football Goal & Milestone:</label>
+              <label className="text-theme-muted font-mono-sport block mb-1">11 & 12. Primary Football Goal & Milestone:</label>
               <input
                 type="text"
                 value={formData.goals}
                 onChange={e => setFormData({ ...formData, goals: e.target.value })}
-                className="w-full p-2 bg-[#0e0e13] border border-[#262633] text-white rounded-sm"
+                className="w-full p-2 bg-theme-elevated border border-theme text-theme-primary rounded-sm focus:border-[var(--accent)] focus:outline-hidden"
               />
             </div>
           </div>
@@ -372,14 +381,14 @@ export const TrainingPlanner: React.FC = () => {
           <div className="flex justify-end gap-3 pt-2">
             <button
               onClick={() => setShowQuestionnaire(false)}
-              className="px-4 py-2 text-xs text-zinc-400 hover:text-white"
+              className="px-4 py-2 text-xs text-theme-muted hover:text-theme-primary cursor-pointer"
             >
               Cancel
             </button>
             <button
               onClick={handleGeneratePlan}
               disabled={isGenerating}
-              className="px-6 py-2.5 bg-[#ccff00] text-black font-black text-xs uppercase font-display rounded-sm hover:bg-[#b8e600] disabled:opacity-50 flex items-center gap-2"
+              className="px-6 py-2.5 btn-accent text-xs uppercase font-display rounded-sm disabled:opacity-50 flex items-center gap-2 cursor-pointer"
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span>{isGenerating ? 'AI Generating Curriculum...' : 'Regenerate Plan with AI'}</span>
@@ -389,33 +398,33 @@ export const TrainingPlanner: React.FC = () => {
       )}
 
       {/* View Tabs: Daily Session vs Weekly Schedule vs Monthly Plan */}
-      <div className="flex items-center gap-1 p-1 bg-[#121217] border border-[#242432] rounded-sm w-fit text-xs font-mono-sport">
+      <div className="flex flex-wrap items-center gap-1 p-1 bg-theme-card border border-theme rounded-sm w-fit text-xs font-mono-sport">
         <button
           onClick={() => setActiveTab('daily')}
-          className={`px-4 py-2 rounded-sm font-bold transition-colors ${
+          className={`px-4 py-2 rounded-sm font-bold transition-colors cursor-pointer ${
             activeTab === 'daily'
-              ? 'bg-[#ccff00] text-black'
-              : 'text-zinc-400 hover:text-white'
+              ? 'bg-accent-solid'
+              : 'text-theme-muted hover:text-theme-primary'
           }`}
         >
           Today's Drills ({dailyExercises.length})
         </button>
         <button
           onClick={() => setActiveTab('weekly')}
-          className={`px-4 py-2 rounded-sm font-bold transition-colors ${
+          className={`px-4 py-2 rounded-sm font-bold transition-colors cursor-pointer ${
             activeTab === 'weekly'
-              ? 'bg-[#ccff00] text-black'
-              : 'text-zinc-400 hover:text-white'
+              ? 'bg-accent-solid'
+              : 'text-theme-muted hover:text-theme-primary'
           }`}
         >
           Weekly 7-Day Schedule
         </button>
         <button
           onClick={() => setActiveTab('monthly')}
-          className={`px-4 py-2 rounded-sm font-bold transition-colors ${
+          className={`px-4 py-2 rounded-sm font-bold transition-colors cursor-pointer ${
             activeTab === 'monthly'
-              ? 'bg-[#ccff00] text-black'
-              : 'text-zinc-400 hover:text-white'
+              ? 'bg-accent-solid'
+              : 'text-theme-muted hover:text-theme-primary'
           }`}
         >
           Monthly Development Microcycle
@@ -425,7 +434,7 @@ export const TrainingPlanner: React.FC = () => {
       {/* TAB 1: DAILY TRAINING EXERCISES */}
       {activeTab === 'daily' && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between text-xs text-zinc-400 font-mono-sport">
+          <div className="flex items-center justify-between text-xs text-theme-muted font-mono-sport">
             <span>
               {dailyExercises.filter(e => e.completed).length} of {dailyExercises.length} Drills Complete
             </span>
@@ -438,45 +447,45 @@ export const TrainingPlanner: React.FC = () => {
             {dailyExercises.map((drill, index) => (
               <div
                 key={drill.id || index}
-                className={`bg-[#121217] border p-4 rounded-sm transition-all ${
-                  drill.completed ? 'border-emerald-700/60 bg-[#121815]' : 'border-[#242432]'
+                className={`bg-theme-card border p-4 rounded-sm transition-all ${
+                  drill.completed ? 'border-emerald-500/50 bg-emerald-500/5' : 'border-theme'
                 }`}
               >
                 <div className="flex flex-col md:flex-row md:items-start justify-between gap-3">
                   <div className="flex items-start gap-3">
                     <button
                       onClick={() => toggleExerciseCheck(drill.id)}
-                      className="mt-0.5 shrink-0"
+                      className="mt-0.5 shrink-0 cursor-pointer"
                     >
                       <CheckCircle2
                         className={`w-5 h-5 transition-colors ${
-                          drill.completed ? 'text-emerald-400 fill-emerald-950' : 'text-zinc-600 hover:text-zinc-400'
+                          drill.completed ? 'text-emerald-500' : 'text-theme-muted hover:text-theme-primary'
                         }`}
                       />
                     </button>
                     <div>
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="text-[10px] font-mono-sport font-bold uppercase text-[#ccff00]">
+                        <span className="text-[10px] font-mono-sport font-bold uppercase text-accent">
                           {drill.category}
                         </span>
-                        <span className="text-zinc-600">·</span>
-                        <span className="text-[10px] font-mono-sport text-zinc-400">
+                        <span className="text-theme-muted">·</span>
+                        <span className="text-[10px] font-mono-sport text-theme-muted">
                           {drill.difficulty}
                         </span>
                       </div>
                       <h3
                         className={`text-sm lg:text-base font-bold font-display ${
-                          drill.completed ? 'text-zinc-400 line-through' : 'text-white'
+                          drill.completed ? 'text-theme-muted line-through' : 'text-theme-primary'
                         }`}
                       >
                         {drill.name}
                       </h3>
-                      <p className="text-xs text-zinc-300 mt-1 leading-relaxed">
+                      <p className="text-xs text-theme-secondary mt-1 leading-relaxed">
                         {drill.explanation}
                       </p>
                       {drill.coachTips && (
-                        <div className="mt-2.5 text-[11px] text-zinc-300 bg-[#16161f] border-l-2 border-[#ccff00] p-2.5 rounded-sm">
-                          <span className="text-[#ccff00] font-bold font-mono-sport">COACH CUE: </span>
+                        <div className="mt-2.5 text-[11px] text-theme-secondary bg-accent-soft border border-accent p-2.5 rounded-sm">
+                          <span className="text-accent font-bold font-mono-sport">COACH CUE: </span>
                           {drill.coachTips}
                         </div>
                       )}
@@ -485,13 +494,13 @@ export const TrainingPlanner: React.FC = () => {
 
                   {/* Drill Parameters */}
                   <div className="shrink-0 flex md:flex-col items-end gap-2 text-xs font-mono-sport">
-                    <span className="px-2.5 py-1 bg-[#171720] border border-[#262634] rounded-sm text-zinc-300">
+                    <span className="px-2.5 py-1 bg-theme-elevated border border-theme rounded-sm text-theme-primary font-semibold">
                       {drill.durationMinutes} mins
                     </span>
-                    <span className="text-zinc-400 text-[11px]">
+                    <span className="text-theme-secondary text-[11px]">
                       {drill.sets} sets × {drill.reps}
                     </span>
-                    <span className="text-zinc-500 text-[10px]">{drill.restSeconds}s rest</span>
+                    <span className="text-theme-muted text-[10px]">{drill.restSeconds}s rest</span>
                   </div>
                 </div>
               </div>
@@ -506,25 +515,25 @@ export const TrainingPlanner: React.FC = () => {
           {weeklySchedule.map((item, idx) => (
             <div
               key={idx}
-              className="bg-[#121217] border border-[#242432] p-4 rounded-sm space-y-2"
+              className="bg-theme-card border border-theme p-4 rounded-sm space-y-2"
             >
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-white font-mono-sport">{item.day}</span>
+                <span className="text-xs font-bold text-theme-primary font-mono-sport">{item.day}</span>
                 <span
-                  className={`text-[10px] font-mono-sport uppercase font-bold px-2 py-0.5 rounded-xs ${
+                  className={`text-[10px] font-mono-sport uppercase font-bold px-2 py-0.5 rounded-xs border ${
                     item.type === 'Recovery'
-                      ? 'bg-blue-950/50 text-blue-400 border border-blue-800'
+                      ? 'bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/30'
                       : item.type === 'Match Prep'
-                      ? 'bg-amber-950/50 text-amber-400 border border-amber-800'
-                      : 'bg-zinc-800 text-[#ccff00]'
+                      ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30'
+                      : 'bg-accent-soft text-accent border-accent'
                   }`}
                 >
                   {item.type}
                 </span>
               </div>
-              <h4 className="text-sm font-bold text-zinc-200 font-display">{item.title}</h4>
-              <p className="text-xs text-zinc-400">{item.focus}</p>
-              <div className="pt-2 text-[10px] text-zinc-500 font-mono-sport flex items-center gap-1">
+              <h4 className="text-sm font-bold text-theme-primary font-display">{item.title}</h4>
+              <p className="text-xs text-theme-secondary">{item.focus}</p>
+              <div className="pt-2 text-[10px] text-theme-muted font-mono-sport flex items-center gap-1">
                 <Clock className="w-3 h-3" />
                 <span>{item.durationMinutes} minutes scheduled</span>
               </div>
@@ -539,13 +548,13 @@ export const TrainingPlanner: React.FC = () => {
           {monthlyThemes.map((theme, idx) => (
             <div
               key={idx}
-              className="bg-[#121217] border border-[#242432] p-5 rounded-sm space-y-2 relative"
+              className="bg-theme-card border border-theme p-5 rounded-sm space-y-2 relative"
             >
-              <span className="text-[10px] font-mono-sport uppercase font-bold text-[#ccff00]">
+              <span className="text-[10px] font-mono-sport uppercase font-bold text-accent">
                 {theme.week} Microcycle
               </span>
-              <h4 className="text-base font-bold text-white font-display">{theme.title}</h4>
-              <p className="text-xs text-zinc-300 leading-relaxed">{theme.focus}</p>
+              <h4 className="text-base font-bold text-theme-primary font-display">{theme.title}</h4>
+              <p className="text-xs text-theme-secondary leading-relaxed">{theme.focus}</p>
             </div>
           ))}
         </div>

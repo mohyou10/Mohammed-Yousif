@@ -11,7 +11,6 @@ import { ActiveSessionModal } from './components/training/ActiveSessionModal';
 import { Award, X } from 'lucide-react';
 import { ALL_BADGES } from './data/challenges';
 
-// 12 Dedicated Route Pages + Dedicated Exercise Detail Page
 import { HomePage } from './pages/HomePage';
 import { ProgressPage } from './pages/ProgressPage';
 import { TrainingsPage } from './pages/TrainingsPage';
@@ -27,7 +26,6 @@ import { AchievementsPage } from './pages/AchievementsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { MediaManagerPage } from './pages/MediaManagerPage';
 
-// Scroll to top on route change
 const ScrollToTop: React.FC = () => {
   const { pathname } = useLocation();
   useEffect(() => {
@@ -40,17 +38,15 @@ const MainLayout: React.FC = () => {
   const { newBadgeUnlocked, dismissBadgeNotification } = useApp();
 
   const unlockedBadgeObj = newBadgeUnlocked
-    ? ALL_BADGES.find(b => b.id === newBadgeUnlocked)
+    ? ALL_BADGES.find((b) => b.id === newBadgeUnlocked)
     : null;
 
   return (
     <div className="min-h-screen bg-theme-main text-theme-primary flex flex-col transition-colors duration-200">
       <ScrollToTop />
 
-      {/* Main Horizontal Top Navigation (NO SIDEBAR) */}
       <TopNavigation />
 
-      {/* Main Full-Width Content Canvas */}
       <div className="flex flex-col flex-1 w-full">
         <main className="flex-1 p-4 lg:p-8 max-w-7xl w-full mx-auto pb-24 lg:pb-12">
           <Routes>
@@ -74,18 +70,16 @@ const MainLayout: React.FC = () => {
         </main>
       </div>
 
-      {/* Full-Screen Live Workout Stopwatch & Drill Modal */}
       <ActiveSessionModal />
 
-      {/* Real Badge Unlocked Toast Notification */}
       {unlockedBadgeObj && (
-        <div className="fixed bottom-6 right-6 z-50 bg-theme-elevated border-2 border-[#ccff00] p-4 rounded-sm shadow-2xl flex items-center gap-3.5 animate-in slide-in-from-bottom duration-300 max-w-sm">
-          <div className="w-10 h-10 rounded-sm bg-[#ccff00] text-black flex items-center justify-center shrink-0">
+        <div className="fixed bottom-6 right-6 z-50 bg-theme-elevated border-2 border-accent p-4 rounded-sm shadow-2xl flex items-center gap-3.5 animate-in slide-in-from-bottom duration-300 max-w-sm">
+          <div className="w-10 h-10 rounded-sm bg-accent-solid flex items-center justify-center shrink-0">
             <Award className="w-6 h-6" />
           </div>
           <div className="flex-1 min-w-0">
-            <div className="text-[10px] font-mono-sport uppercase font-bold text-lime-accent">
-              NEW BADGE UNLOCKED!
+            <div className="text-[10px] font-mono-sport uppercase font-bold text-accent">
+              NEW BADGE UNLOCKED
             </div>
             <div className="text-xs font-bold text-theme-primary font-display truncate">
               {unlockedBadgeObj.title}
@@ -93,6 +87,7 @@ const MainLayout: React.FC = () => {
             <div className="text-[11px] text-theme-secondary line-clamp-2">{unlockedBadgeObj.description}</div>
           </div>
           <button
+            type="button"
             onClick={dismissBadgeNotification}
             className="p-1 text-theme-muted hover:text-theme-primary cursor-pointer"
             aria-label="Dismiss badge notification"

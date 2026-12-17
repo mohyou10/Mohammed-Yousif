@@ -44,46 +44,46 @@ export const KnowledgeCenterView: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header Banner */}
-      <div className="bg-[#121217] border border-[#242430] p-5 lg:p-6 rounded-sm">
+      <div className="bg-theme-card border border-theme p-5 lg:p-6 rounded-sm">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 text-xs font-mono-sport text-zinc-400 mb-1">
+            <div className="flex items-center gap-2 text-xs font-mono-sport text-theme-muted mb-1">
               <span>FOOTBALL TACTICAL REPOSITORY</span>
               <span>·</span>
-              <span className="text-[#ccff00] font-bold">THE ACADEMY VAULT</span>
+              <span className="text-accent font-bold">THE ACADEMY VAULT</span>
             </div>
-            <h2 className="text-xl lg:text-2xl font-bold text-white font-display">
+            <h2 className="text-xl lg:text-2xl font-bold text-theme-primary font-display">
               Football Knowledge Center
             </h2>
-            <p className="text-xs text-zinc-300 mt-1 max-w-xl">
+            <p className="text-xs text-theme-secondary mt-1 max-w-xl">
               Understand the tactical masterminds: formations, press systems, half-spaces, modern rules, and high-performance nutrition.
             </p>
           </div>
 
           <div className="relative w-full md:w-72">
-            <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-3" />
+            <Search className="w-4 h-4 text-theme-muted absolute left-3 top-3" />
             <input
               type="text"
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               placeholder="Search tactics, formations, terms..."
-              className="w-full pl-9 pr-3 py-2 bg-[#0a0a0d] border border-[#272735] text-xs text-white rounded-sm focus:border-[#ccff00] focus:outline-hidden"
+              className="w-full pl-9 pr-3 py-2 bg-theme-elevated border border-theme text-xs text-theme-primary rounded-sm focus:border-[var(--accent)] focus:outline-hidden"
             />
           </div>
         </div>
 
-        {/* Category Pills / Segmented Buttons */}
-        <div className="flex flex-wrap items-center gap-1.5 mt-5 pt-4 border-t border-[#20202a]">
+        {/* Category Segmented Buttons */}
+        <div className="flex flex-wrap items-center gap-1.5 mt-5 pt-4 border-t border-theme-subtle">
           {categories.map(cat => {
             const isSelected = selectedCategory === cat;
             return (
               <button
                 key={cat}
                 onClick={() => setSelectedCategory(cat)}
-                className={`px-3 py-1.5 rounded-sm text-xs font-mono-sport transition-colors ${
+                className={`px-3 py-1.5 rounded-sm text-xs font-mono-sport transition-colors cursor-pointer ${
                   isSelected
-                    ? 'bg-[#ccff00] text-black font-bold'
-                    : 'bg-[#181822] text-zinc-400 hover:text-white border border-[#262634]'
+                    ? 'bg-accent-solid font-bold'
+                    : 'bg-theme-elevated text-theme-muted hover:text-theme-primary border border-theme'
                 }`}
               >
                 {cat}
@@ -97,7 +97,7 @@ export const KnowledgeCenterView: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left Column: Article List */}
         <div className="space-y-3">
-          <div className="flex items-center justify-between text-xs text-zinc-400 font-mono-sport px-1">
+          <div className="flex items-center justify-between text-xs text-theme-muted font-mono-sport px-1">
             <span>Showing {filteredArticles.length} Articles</span>
             <span>{user.bookmarks?.length || 0} Bookmarked</span>
           </div>
@@ -113,12 +113,12 @@ export const KnowledgeCenterView: React.FC = () => {
                   onClick={() => setActiveArticle(article)}
                   className={`p-4 rounded-sm border cursor-pointer transition-all ${
                     isActive
-                      ? 'bg-[#171722] border-[#ccff00] pl-3.5'
-                      : 'bg-[#121217] border-[#242432] hover:border-zinc-600'
+                      ? 'bg-accent-soft border-accent'
+                      : 'bg-theme-card border-theme hover:border-accent'
                   }`}
                 >
                   <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-[10px] font-mono-sport font-bold uppercase text-[#ccff00]">
+                    <span className="text-[10px] font-mono-sport font-bold uppercase text-accent">
                       {article.category}
                     </span>
                     <button
@@ -126,20 +126,20 @@ export const KnowledgeCenterView: React.FC = () => {
                         e.stopPropagation();
                         toggleBookmark(article.id);
                       }}
-                      className={`p-1 rounded-sm ${
-                        isBookmarked ? 'text-[#ccff00]' : 'text-zinc-600 hover:text-zinc-300'
+                      className={`p-1 rounded-sm cursor-pointer ${
+                        isBookmarked ? 'text-accent' : 'text-theme-muted hover:text-theme-primary'
                       }`}
                     >
                       <Bookmark className="w-3.5 h-3.5 fill-current" />
                     </button>
                   </div>
-                  <h4 className="text-sm font-bold text-white font-display mb-1">
+                  <h4 className="text-sm font-bold text-theme-primary font-display mb-1">
                     {article.title}
                   </h4>
-                  <p className="text-xs text-zinc-400 line-clamp-2 leading-relaxed">
+                  <p className="text-xs text-theme-secondary line-clamp-2 leading-relaxed">
                     {article.summary}
                   </p>
-                  <div className="mt-2 text-[10px] text-zinc-500 font-mono-sport flex items-center gap-1">
+                  <div className="mt-2 text-[10px] text-theme-muted font-mono-sport flex items-center gap-1">
                     <Clock className="w-3 h-3" />
                     <span>{article.readTimeMinutes} min read</span>
                   </div>
@@ -152,27 +152,27 @@ export const KnowledgeCenterView: React.FC = () => {
         {/* Right 2 Columns: Full Article Reader */}
         <div className="lg:col-span-2">
           {activeArticle ? (
-            <div className="bg-[#121217] border border-[#242430] p-6 rounded-sm space-y-6">
-              <div className="border-b border-[#22222e] pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="bg-theme-card border border-theme p-6 rounded-sm space-y-6">
+              <div className="border-b border-theme-subtle pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <div className="flex items-center gap-2 text-xs font-mono-sport text-zinc-400 mb-1">
-                    <span className="text-[#ccff00] font-bold uppercase">
+                  <div className="flex items-center gap-2 text-xs font-mono-sport text-theme-muted mb-1">
+                    <span className="text-accent font-bold uppercase">
                       {activeArticle.category}
                     </span>
                     <span>·</span>
                     <span>{activeArticle.readTimeMinutes} MIN READ</span>
                   </div>
-                  <h3 className="text-xl font-bold text-white font-display">
+                  <h3 className="text-xl font-bold text-theme-primary font-display">
                     {activeArticle.title}
                   </h3>
                 </div>
 
                 <button
                   onClick={() => toggleBookmark(activeArticle.id)}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-sm text-xs font-mono-sport border transition-colors ${
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-sm text-xs font-mono-sport border transition-colors cursor-pointer ${
                     user.bookmarks?.includes(activeArticle.id)
-                      ? 'bg-zinc-900 border-[#ccff00] text-[#ccff00]'
-                      : 'bg-zinc-800 border-zinc-700 text-zinc-400 hover:text-white'
+                      ? 'bg-accent-soft border-accent text-accent font-bold'
+                      : 'bg-theme-elevated border-theme text-theme-secondary hover:text-theme-primary'
                   }`}
                 >
                   <Bookmark className="w-3.5 h-3.5 fill-current" />
@@ -183,19 +183,19 @@ export const KnowledgeCenterView: React.FC = () => {
               </div>
 
               {/* Summary Callout */}
-              <div className="p-4 bg-[#161622] border-l-2 border-[#ccff00] rounded-sm text-xs lg:text-sm text-zinc-200 leading-relaxed italic">
+              <div className="p-4 bg-accent-soft border border-accent rounded-sm text-xs lg:text-sm text-theme-primary leading-relaxed italic">
                 "{activeArticle.summary}"
               </div>
 
               {/* Core Key Points */}
-              <div className="p-4 bg-[#14141c] border border-[#242432] rounded-sm space-y-2">
-                <span className="text-[10px] font-mono-sport uppercase font-bold text-[#ccff00] block">
+              <div className="p-4 bg-theme-elevated border border-theme rounded-sm space-y-2">
+                <span className="text-[10px] font-mono-sport uppercase font-bold text-accent block">
                   Core Tactical Takeaways:
                 </span>
-                <ul className="space-y-1.5 text-xs text-zinc-300">
+                <ul className="space-y-1.5 text-xs text-theme-secondary">
                   {activeArticle.keyPoints.map((pt, idx) => (
                     <li key={idx} className="flex items-start gap-2">
-                      <span className="text-[#ccff00] font-mono-sport font-bold">✓</span>
+                      <span className="text-accent font-mono-sport font-bold">✓</span>
                       <span>{pt}</span>
                     </li>
                   ))}
@@ -206,10 +206,10 @@ export const KnowledgeCenterView: React.FC = () => {
               <div className="space-y-4">
                 {activeArticle.contentSections.map((sec, idx) => (
                   <div key={idx} className="space-y-2">
-                    <h4 className="text-sm font-bold text-white font-display uppercase tracking-wider">
+                    <h4 className="text-sm font-bold text-theme-primary font-display uppercase tracking-wider">
                       {sec.heading}
                     </h4>
-                    <p className="text-xs lg:text-sm text-zinc-300 leading-relaxed">
+                    <p className="text-xs lg:text-sm text-theme-secondary leading-relaxed">
                       {sec.body}
                     </p>
                   </div>
@@ -217,7 +217,7 @@ export const KnowledgeCenterView: React.FC = () => {
               </div>
             </div>
           ) : (
-            <div className="bg-[#121217] border border-[#242430] p-12 text-center rounded-sm text-zinc-500">
+            <div className="bg-theme-card border border-theme p-12 text-center rounded-sm text-theme-muted">
               Select an article to begin reading.
             </div>
           )}

@@ -26,6 +26,7 @@ interface VideoPlayerProps {
   durationMinutes?: number;
   youtubeVideoId?: string;
   youtubeVideoUrl?: string;
+  youtubeFallbackId?: string;
   videoAuthor?: string;
   exerciseId?: string;
 }
@@ -40,6 +41,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
   durationMinutes = 15,
   youtubeVideoId,
   youtubeVideoUrl,
+  youtubeFallbackId,
   videoAuthor,
   exerciseId,
 }) => {
@@ -49,6 +51,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
     return (
       <YouTubePlayer
         videoIdOrUrl={ytTarget}
+        fallbackVideoIdOrUrl={youtubeFallbackId}
         title={title}
         author={videoAuthor}
         poster={poster}
@@ -279,14 +282,14 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
           aria-label="Play video demonstration"
           className="absolute inset-0 w-full h-full bg-black/40 backdrop-blur-xs flex items-center justify-center cursor-pointer transition-opacity text-left border-0"
         >
-          <div className="w-20 h-20 rounded-full bg-[#ccff00] text-black flex items-center justify-center shadow-2xl hover:scale-110 active:scale-95 transition-all">
+          <div className="w-20 h-20 rounded-full btn-accent flex items-center justify-center shadow-2xl hover:scale-110 active:scale-95 transition-all">
             <Play className="w-8 h-8 fill-current ml-1" />
           </div>
 
           {/* Top Resolution and Title Badge */}
           <div className="absolute top-4 left-4 right-4 flex items-center justify-between pointer-events-none">
             <div className="flex items-center gap-2">
-              <span className="px-2 py-0.5 rounded-xs bg-[#ccff00] text-black font-mono-sport text-[11px] font-black uppercase">
+              <span className="px-2 py-0.5 rounded-xs bg-accent-solid font-mono-sport text-[11px] font-black uppercase">
                 {quality === '4K' ? '4K ULTRA HD' : '1080P HD'}
               </span>
               <span className="text-xs font-bold text-white font-display drop-shadow-md">
@@ -303,8 +306,8 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
       {/* Live Tactical Step Overlay (Captions) */}
       {showCaptions && instructions.length > 0 && isPlaying && (
         <div className="absolute top-4 left-4 right-4 z-20 pointer-events-none flex justify-center">
-          <div className="max-w-xl bg-black/85 backdrop-blur-md border-l-4 border-[#ccff00] px-4 py-2 rounded-xs shadow-lg animate-in fade-in duration-300">
-            <div className="flex items-center gap-2 text-[10px] font-mono-sport text-[#ccff00] font-bold uppercase tracking-wider mb-0.5">
+          <div className="max-w-xl bg-black/85 backdrop-blur-md border border-[var(--accent)] px-4 py-2 rounded-xs shadow-lg animate-in fade-in duration-300">
+            <div className="flex items-center gap-2 text-[10px] font-mono-sport font-bold uppercase tracking-wider mb-0.5" style={{ color: 'var(--accent)' }}>
               <Sparkles className="w-3 h-3" />
               <span>COACH TECHNIQUE CUE · STEP {currentStepIndex + 1} OF {instructions.length}</span>
             </div>
@@ -328,8 +331,8 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
           className="relative w-full h-1.5 hover:h-2.5 bg-white/20 rounded-full cursor-pointer mb-3 transition-all group/scrub"
         >
           <div
-            style={{ width: `${(currentTime / (duration || 1)) * 100}%` }}
-            className="h-full bg-[#ccff00] rounded-full relative"
+            style={{ width: `${(currentTime / (duration || 1)) * 100}%`, backgroundColor: 'var(--accent)' }}
+            className="h-full rounded-full relative"
           >
             <div className="absolute right-0 top-1/2 -translate-y-1/2 w-3.5 h-3.5 bg-white rounded-full shadow-md scale-0 group-hover/scrub:scale-100 transition-transform" />
           </div>
@@ -342,7 +345,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
             <button
               onClick={togglePlay}
               aria-label={isPlaying ? 'Pause video' : 'Play video'}
-              className="p-1.5 hover:text-[#ccff00] transition-colors cursor-pointer"
+              className="p-1.5 hover:opacity-80 transition-opacity cursor-pointer"
               title={isPlaying ? 'Pause (Space)' : 'Play (Space)'}
             >
               {isPlaying ? <Pause className="w-5 h-5 fill-current" /> : <Play className="w-5 h-5 fill-current" />}
@@ -351,7 +354,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
             <button
               onClick={() => handleSkip(-10)}
               aria-label="Rewind 10 seconds"
-              className="p-1 hover:text-[#ccff00] transition-colors cursor-pointer"
+              className="p-1 hover:opacity-80 transition-opacity cursor-pointer"
               title="Rewind 10s (Left Arrow)"
             >
               <RotateCcw className="w-4 h-4" />
@@ -360,7 +363,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
             <button
               onClick={() => handleSkip(10)}
               aria-label="Fast forward 10 seconds"
-              className="p-1 hover:text-[#ccff00] transition-colors cursor-pointer"
+              className="p-1 hover:opacity-80 transition-opacity cursor-pointer"
               title="Fast Forward 10s (Right Arrow)"
             >
               <FastForward className="w-4 h-4" />
@@ -371,7 +374,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
               <button
                 onClick={toggleMute}
                 aria-label={isMuted || volume === 0 ? 'Unmute' : 'Mute'}
-                className="p-1 hover:text-[#ccff00] transition-colors cursor-pointer"
+                className="p-1 hover:opacity-80 transition-opacity cursor-pointer"
                 title="Mute / Unmute (M)"
               >
                 {isMuted || volume === 0 ? <VolumeX className="w-4 h-4 text-red-400" /> : <Volume2 className="w-4 h-4" />}
@@ -383,12 +386,12 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
                 step="0.05"
                 value={isMuted ? 0 : volume}
                 onChange={handleVolumeChange}
-                className="w-16 h-1 accent-[#ccff00] cursor-pointer hidden group-hover/vol:inline-block transition-all"
+                className="w-16 h-1 accent-[var(--accent)] cursor-pointer hidden group-hover/vol:inline-block transition-all"
               />
             </div>
 
             {/* Time Stamp */}
-            <span className="text-[11px] text-zinc-300">
+            <span className="text-[11px] text-zinc-300 tabular-nums">
               {formatTime(currentTime)} / {formatTime(duration)}
             </span>
           </div>
@@ -400,8 +403,8 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
               onClick={() => handleQualityChange(quality === '4K' ? '1080p' : '4K')}
               className={`px-2 py-0.5 rounded-xs text-[10px] font-bold uppercase transition-colors cursor-pointer border ${
                 quality === '4K'
-                  ? 'bg-[#ccff00] text-black border-[#ccff00]'
-                  : 'bg-white/10 text-white border-white/20 hover:border-[#ccff00]'
+                  ? 'bg-accent-solid border-[var(--accent)]'
+                  : 'bg-white/10 text-white border-white/20 hover:border-[var(--accent)]'
               }`}
               title="Switch video resolution (4K Ultra HD / 1080p Full HD)"
             >
@@ -421,17 +424,18 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
               {/* Speed Popover Menu */}
               {showSettingsMenu && (
                 <div className="absolute bottom-8 right-0 bg-black/95 border border-theme p-1.5 rounded-xs shadow-2xl flex flex-col gap-1 w-28 z-40">
-                  <div className="text-[9px] font-mono-sport text-theme-muted uppercase px-2 py-0.5">Speed</div>
+                  <div className="text-[9px] font-mono-sport text-zinc-400 uppercase px-2 py-0.5">Speed</div>
                   {[0.5, 0.75, 1, 1.25, 1.5, 2].map((s) => (
                     <button
                       key={s}
                       onClick={() => handleSpeedChange(s)}
                       className={`text-left px-2 py-1 text-[11px] rounded-xs flex items-center justify-between cursor-pointer ${
-                        playbackSpeed === s ? 'text-[#ccff00] font-bold bg-white/10' : 'text-zinc-300 hover:bg-white/5'
+                        playbackSpeed === s ? 'font-bold bg-white/10' : 'text-zinc-300 hover:bg-white/5'
                       }`}
+                      style={playbackSpeed === s ? { color: 'var(--accent)' } : undefined}
                     >
                       <span>{s}x {s === 1 ? '(Normal)' : ''}</span>
-                      {playbackSpeed === s && <Check className="w-3 h-3 text-[#ccff00]" />}
+                      {playbackSpeed === s && <Check className="w-3 h-3" style={{ color: 'var(--accent)' }} />}
                     </button>
                   ))}
                 </div>
@@ -442,8 +446,9 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
             <button
               onClick={() => setShowCaptions(!showCaptions)}
               className={`p-1.5 rounded-xs transition-colors cursor-pointer ${
-                showCaptions ? 'text-[#ccff00]' : 'text-zinc-400 hover:text-white'
+                showCaptions ? '' : 'text-zinc-400 hover:text-white'
               }`}
+              style={showCaptions ? { color: 'var(--accent)' } : undefined}
               title="Toggle Technique Cue Captions"
             >
               <Subtitles className="w-4 h-4" />
@@ -452,7 +457,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
             {/* Fullscreen Button */}
             <button
               onClick={toggleFullscreen}
-              className="p-1.5 hover:text-[#ccff00] transition-colors cursor-pointer"
+              className="p-1.5 hover:opacity-80 transition-opacity cursor-pointer"
               title="Toggle Fullscreen (F)"
             >
               {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}

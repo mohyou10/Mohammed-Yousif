@@ -1,6 +1,6 @@
 {
-  "name": "PRO11 - AI Football Coach & Development Platform",
-  "description": "PRO11 is your 24/7 personal AI football coach and performance platform. Train smarter with personalized drills, tactical mastery, mental conditioning, and live tracking.",
+  "name": "PROME - AI Football Coach & Development Platform",
+  "description": "PROME is your 24/7 personal AI football coach and performance academy. Train smarter with unique drill visuals, in-app videos, structured workouts, and live progress tracking.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

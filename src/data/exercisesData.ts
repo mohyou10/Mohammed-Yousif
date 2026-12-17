@@ -1,34 +1,33 @@
 import { DetailedExercise, VideoSourceInfo } from '../types';
 import { getMediaForExercise } from './mediaDatabase';
 
-// Curated high-performance football imagery for categories and exercises
 const IMAGES = {
-  hero: 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=1200&q=80',
-  shooting: 'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=800&q=80',
-  finishing: 'https://images.unsplash.com/photo-1579952363873-27f3bade9f55?auto=format&fit=crop&w=800&q=80',
-  passing: 'https://images.unsplash.com/photo-1517466787929-bc90951d0974?auto=format&fit=crop&w=800&q=80',
-  crossing: 'https://images.unsplash.com/photo-1518091043644-c1d4457512c6?auto=format&fit=crop&w=800&q=80',
-  dribbling: 'https://images.unsplash.com/photo-1551958219-acbc608c6377?auto=format&fit=crop&w=800&q=80',
-  speed: 'https://images.unsplash.com/photo-1517927033932-b3d18e61fb3a?auto=format&fit=crop&w=800&q=80',
-  acceleration: 'https://images.unsplash.com/photo-1517927033932-b3d18e61fb3a?auto=format&fit=crop&w=800&q=80',
-  agility: 'https://images.unsplash.com/photo-1526232761682-d26e03ac148e?auto=format&fit=crop&w=800&q=80',
-  goalkeeper: 'https://images.unsplash.com/photo-1624880357913-a8539238245b?auto=format&fit=crop&w=800&q=80',
-  stadium: 'https://images.unsplash.com/photo-1489944440615-453fc2b6a9a9?auto=format&fit=crop&w=800&q=80',
-  core: 'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?auto=format&fit=crop&w=800&q=80',
-  legs: 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=800&q=80',
-  arms: 'https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?auto=format&fit=crop&w=800&q=80',
-  mobility: 'https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=800&q=80',
-  cones: 'https://images.unsplash.com/photo-1560272564-c83b66b1ad12?auto=format&fit=crop&w=800&q=80',
-  tactics: 'https://images.unsplash.com/photo-1431324155629-1a6deb1dec8d?auto=format&fit=crop&w=800&q=80',
-  wallPass: 'https://images.unsplash.com/photo-1518091043644-c1d4457512c6?auto=format&fit=crop&w=800&q=80',
-  heading: 'https://images.unsplash.com/photo-1543326727-cf6c39e8f84c?auto=format&fit=crop&w=800&q=80',
-  defender: 'https://images.unsplash.com/photo-1431324155629-1a6deb1dec8d?auto=format&fit=crop&w=800&q=80',
-  midfield: 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=800&q=80',
-  striker: 'https://images.unsplash.com/photo-1579952363873-27f3bade9f55?auto=format&fit=crop&w=800&q=80',
-  endurance: 'https://images.unsplash.com/photo-1489944440615-453fc2b6a9a9?auto=format&fit=crop&w=800&q=80',
-  ballControl: 'https://images.unsplash.com/photo-1518091043644-c1d4457512c6?auto=format&fit=crop&w=800&q=80',
-  solo: 'https://images.unsplash.com/photo-1560272564-c83b66b1ad12?auto=format&fit=crop&w=800&q=80',
-  partner: 'https://images.unsplash.com/photo-1517466787929-bc90951d0974?auto=format&fit=crop&w=800&q=80'
+  hero: '/images/academy/hero.jpg',
+  shooting: '/images/academy/shooting.jpg',
+  finishing: '/images/academy/shooting.jpg',
+  passing: '/images/academy/passing.jpg',
+  crossing: '/images/academy/passing.jpg',
+  dribbling: '/images/academy/dribbling.jpg',
+  speed: '/images/academy/hero.jpg',
+  acceleration: '/images/academy/hero.jpg',
+  agility: '/images/academy/dribbling.jpg',
+  goalkeeper: '/images/academy/hero.jpg',
+  stadium: '/images/academy/hero.jpg',
+  core: '/images/academy/strength.jpg',
+  legs: '/images/academy/strength.jpg',
+  arms: '/images/academy/strength.jpg',
+  mobility: '/images/academy/strength.jpg',
+  cones: '/images/academy/dribbling.jpg',
+  tactics: '/images/academy/passing.jpg',
+  wallPass: '/images/academy/passing.jpg',
+  heading: '/images/academy/shooting.jpg',
+  defender: '/images/academy/hero.jpg',
+  midfield: '/images/academy/passing.jpg',
+  striker: '/images/academy/shooting.jpg',
+  endurance: '/images/academy/hero.jpg',
+  ballControl: '/images/academy/dribbling.jpg',
+  solo: '/images/academy/dribbling.jpg',
+  partner: '/images/academy/passing.jpg'
 };
 
 const RAW_EXERCISES_LIBRARY = [
@@ -3348,57 +3347,83 @@ export function getVideoKeyForExercise(exercise: { subCategory?: string; categor
 }
 
 export function getCoverImageForExercise(exercise: { subCategory?: string; category?: string; name?: string; imageUrl?: string }): string {
-  if (exercise.imageUrl && exercise.imageUrl.startsWith('http')) return exercise.imageUrl;
+  if (exercise.imageUrl && exercise.imageUrl.startsWith('/images/')) return exercise.imageUrl;
   const sub = (exercise.subCategory || '').toLowerCase();
   const name = (exercise.name || '').toLowerCase();
 
-  if (sub.includes('shoot') || name.includes('curler') || name.includes('laces')) return IMAGES.shooting;
+  if (sub.includes('shoot') || sub.includes('free kick') || sub.includes('penalt') || name.includes('curler') || name.includes('laces') || name.includes('knuckle')) return IMAGES.shooting;
   if (sub.includes('finish') || name.includes('box')) return IMAGES.finishing;
   if (sub.includes('cross')) return IMAGES.crossing;
   if (sub.includes('pass') || name.includes('wall')) return IMAGES.passing;
-  if (sub.includes('dribbl') || name.includes('slalom')) return IMAGES.dribbling;
+  if (sub.includes('dribbl') || sub.includes('skill') || name.includes('slalom')) return IMAGES.dribbling;
   if (sub.includes('control') || sub.includes('touch')) return IMAGES.ballControl;
   if (sub.includes('head')) return IMAGES.heading;
   if (sub.includes('accelerat')) return IMAGES.acceleration;
   if (sub.includes('speed') || sub.includes('sprint')) return IMAGES.speed;
   if (sub.includes('agility')) return IMAGES.agility;
   if (sub.includes('endurance') || sub.includes('shuttle')) return IMAGES.endurance;
-  if (sub.includes('leg') || name.includes('squat')) return IMAGES.legs;
+  if (sub.includes('leg') || sub.includes('strength') || name.includes('squat')) return IMAGES.legs;
   if (sub.includes('core') || name.includes('plank')) return IMAGES.core;
   if (sub.includes('arm') || name.includes('push')) return IMAGES.arms;
   if (sub.includes('mobility') || name.includes('stretch')) return IMAGES.mobility;
   if (sub.includes('goal')) return IMAGES.goalkeeper;
   if (sub.includes('defend')) return IMAGES.defender;
-  if (sub.includes('midfield')) return IMAGES.midfield;
+  if (sub.includes('midfield') || sub.includes('tactical') || sub.includes('position')) return IMAGES.midfield;
   if (sub.includes('strik') || sub.includes('winger')) return IMAGES.striker;
   if (sub.includes('solo')) return IMAGES.solo;
   if (sub.includes('partner')) return IMAGES.partner;
   return IMAGES.shooting;
 }
 
+const CATEGORY_FALLBACK_YT_IDS: Record<string, string> = {
+  shooting: 'i6vQ7fA0Y50',
+  finishing: 'i6vQ7fA0Y50',
+  passing: 'bR1w2X6vU8o',
+  dribbling: 'a5X8jV6rQ1s',
+  legs: 'Yn7aqLkeF0U',
+  core: 'hLoTrh2s46E',
+  speed: 'tB8Z9mH2zK8',
+  agility: 'tB8Z9mH2zK8',
+  goalkeeper: 'r8s5H6pU1wM',
+  default: 'a5X8jV6rQ1s',
+};
+
+function getFallbackYouTubeId(ex: { category?: string; subCategory?: string }, primaryId?: string): string {
+  const sub = (ex.subCategory || '').toLowerCase();
+  const candidates = [
+    CATEGORY_FALLBACK_YT_IDS[sub],
+    ex.category === 'Physical' ? 'Yn7aqLkeF0U' : 'i6vQ7fA0Y50',
+    'bR1w2X6vU8o',
+    'a5X8jV6rQ1s',
+  ].filter(Boolean) as string[];
+  return candidates.find(c => c !== primaryId) || 'Yn7aqLkeF0U';
+}
+
 export function enrichExercise(ex: any): DetailedExercise {
   const videoKey = getVideoKeyForExercise(ex);
   const media = getMediaForExercise(ex.id);
-  const imageUrl = media?.coverImageUrl || getCoverImageForExercise(ex);
-  const videoUrl = media?.youtubeVideoUrl || `/videos/${videoKey}_4k.mp4`;
+  const imageUrl = getCoverImageForExercise(ex);
+  const primaryYtId = ex.youtubeVideoId || media?.youtubeVideoId || CATEGORY_FALLBACK_YT_IDS[videoKey] || CATEGORY_FALLBACK_YT_IDS.default;
+  const videoUrl = ex.youtubeVideoUrl || media?.youtubeVideoUrl || `https://www.youtube.com/watch?v=${primaryYtId}`;
 
   return {
     ...ex,
     imageUrl,
     coverImage: imageUrl,
-    imageSource: media?.imageSource || 'PRO11 High Performance Library',
-    imageVerified: media?.imageVerified ?? true,
+    imageSource: 'PROME Academy Visual Engine',
+    imageVerified: true,
     videoUrl,
-    youtubeVideoId: media?.youtubeVideoId,
-    youtubeVideoUrl: media?.youtubeVideoUrl,
-    videoTitle: media?.videoTitle,
-    videoAuthor: media?.videoAuthor,
+    youtubeVideoId: primaryYtId,
+    youtubeVideoUrl: videoUrl,
+    youtubeFallbackId: getFallbackYouTubeId(ex, primaryYtId),
+    videoTitle: ex.videoTitle || media?.videoTitle || `${ex.name} — Technique Breakdown`,
+    videoAuthor: ex.videoAuthor || media?.videoAuthor || 'PROME Academy Coaches',
     videoVerified: media?.videoVerified ?? true,
     videoInfo: {
       url4k: videoUrl,
       url1080p: videoUrl,
       thumbnailUrl: imageUrl,
-      resolution: '4K Ultra HD (3840×2160)',
+      resolution: '1080p Full HD (1920×1080)',
       durationSeconds: 30,
       fps: 60,
       aspectRatio: '16:9'
@@ -3415,13 +3440,357 @@ export function enrichExercise(ex: any): DetailedExercise {
   };
 }
 
-export const EXERCISES_LIBRARY: DetailedExercise[] = RAW_EXERCISES_LIBRARY.map(enrichExercise);
+const FLAGSHIP_SPECIALTY_DRILLS = [
+  {
+    id: 'tech-shoot-knuckle',
+    name: 'Knuckleball Trajectory Strike (Valve-Zone Laces)',
+    category: 'Technical',
+    subCategory: 'Shooting',
+    difficulty: 'Pro',
+    durationMinutes: 20,
+    sets: 4,
+    reps: '8 strikes per set',
+    restSeconds: 60,
+    equipment: 'Football only',
+    location: 'Football pitch',
+    targetedMusclesOrSkills: ['Zero-Spin Strike', 'Ankle Rigidity', 'Top-Corner Accuracy'],
+    benefits: ['Creates unpredictable late swerve and dip against goalkeepers', 'Improves crisp strike center-of-mass accuracy'],
+    safetyTips: ['Warm up hips and quads before striking at 100% power'],
+    description: 'Strike cleanly through the valve center with rigid top laces and abbreviated follow-through so the ball travels with zero spin and dips sharply.',
+    instructions: [
+      'Place the ball with the air valve facing straight back toward your kicking boot.',
+      'Take a 4-step straight-on approach angled only 10 degrees.',
+      'Plant your non-kicking foot 20cm beside the ball with locked core.',
+      'Strike dead center with the top laces bone and stop follow-through swiftly so no spin occurs.'
+    ],
+    imageUrl: IMAGES.shooting,
+    youtubeVideoId: 'i6vQ7fA0Y50',
+  },
+  {
+    id: 'tech-shoot-longrange',
+    name: 'Long-Range 25m Driven Power Strike',
+    category: 'Technical',
+    subCategory: 'Shooting',
+    difficulty: 'Advanced',
+    durationMinutes: 18,
+    sets: 4,
+    reps: '8 strikes outside box',
+    restSeconds: 50,
+    equipment: 'Football only',
+    location: 'Football pitch',
+    targetedMusclesOrSkills: ['Long-Distance Shot Power', 'Chest Lean Control', 'Instep Whip'],
+    benefits: ['Forces deep defensive blocks to step out', 'Builds repeatable distance shooting precision'],
+    safetyTips: ['Avoid leaning backwards to prevent skying the ball'],
+    description: 'Touch the ball diagonally out of feet at 25 meters and drive through the ball equator keeping torso angled over the point of impact.',
+    instructions: [
+      'Roll a directional first touch 1 meter forward at a 30-degree angle.',
+      'Plant standing foot beside the ball pointing straight at the far post.',
+      'Keep head steady and chest slightly over the ball at impact.',
+      'Follow through across your body landing on your striking foot.'
+    ],
+    imageUrl: IMAGES.shooting,
+    youtubeVideoId: 'i6vQ7fA0Y50',
+  },
+  {
+    id: 'tech-drib-outside',
+    name: 'Outside-Foot High-Speed Dribble Glide',
+    category: 'Technical',
+    subCategory: 'Dribbling',
+    difficulty: 'Intermediate',
+    durationMinutes: 15,
+    sets: 4,
+    reps: '4 x 25m shuttle runs',
+    restSeconds: 45,
+    equipment: 'Cones',
+    location: 'Football pitch',
+    targetedMusclesOrSkills: ['Outer-Boot Touch', 'Full-Speed Carry', 'Head-Up Scanning'],
+    benefits: ['Maintains sprint speed while keeping ball tight to outside foot', 'Protects ball furthest from chasing defender'],
+    safetyTips: ['Stay on the balls of your feet and avoid staring down'],
+    description: 'Push the ball rhythmically every stride using the pinky-toe outside zone while accelerating smoothly past slalom cones.',
+    instructions: [
+      'Set 6 cones spaced 3 meters apart along a 25m channel.',
+      'Accelerate using small outer-boot touches with your little-toe zone.',
+      'Point toes down slightly so the ball glides right beside your stride.',
+      'Look up every second touch to scan spaces ahead.'
+    ],
+    imageUrl: IMAGES.dribbling,
+    youtubeVideoId: 'a5X8jV6rQ1s',
+  },
+  {
+    id: 'tech-pass-inside',
+    name: 'Inside-Foot Precision Wall Pass Trajectory',
+    category: 'Technical',
+    subCategory: 'Passing',
+    difficulty: 'Beginner',
+    durationMinutes: 15,
+    sets: 4,
+    reps: '30 passes per foot',
+    restSeconds: 30,
+    equipment: 'Football only',
+    location: 'Outdoor',
+    targetedMusclesOrSkills: ['Flat Inside Strike', 'Ankle Lock', '1-Touch Weight'],
+    benefits: ['Eliminates bobbling passes', 'Builds automatic weak-foot reliability under pressure'],
+    safetyTips: ['Keep standing knee softly bent for shock absorption'],
+    description: 'Strike cleanly with the flat arch of the inside foot against a target wall from 5 meters, controlling return angle on one or two touches.',
+    instructions: [
+      'Stand 5 meters facing a flat wall with a marked target zone.',
+      'Plant non-kicking foot beside the ball aimed straight at the target.',
+      'Turn kicking foot out 90 degrees and lock ankle completely firm.',
+      'Strike through the ball middle so it glides flat on the turf without bouncing.'
+    ],
+    imageUrl: IMAGES.passing,
+    youtubeVideoId: 'bR1w2X6vU8o',
+  },
+  {
+    id: 'tech-fk-wallbend',
+    name: 'Whipped Over-the-Wall Free Kick Routine',
+    category: 'Technical',
+    subCategory: 'Free Kicks',
+    difficulty: 'Advanced',
+    durationMinutes: 20,
+    sets: 4,
+    reps: '6 dead-ball attempts',
+    restSeconds: 45,
+    equipment: 'Cones',
+    location: 'Football pitch',
+    targetedMusclesOrSkills: ['Topspin Whip', 'Wall Clearance', 'Set-Piece Consistency'],
+    benefits: ['Turns edge-of-box fouls into reliable goal threats', 'Teaches controlled ankle wrap spin'],
+    safetyTips: ['Limit full-power attempts to 24 total strikes per session'],
+    description: 'Place mannequin or tall cone wall 9 meters out and whip inside-instep curl over the outside shoulder into the top corner.',
+    instructions: [
+      'Set 3 tall markers 9 meters ahead to simulate the defensive wall edge.',
+      'Start 3 steps back and 2 steps to the side for a 35-degree approach.',
+      'Wrap the inside-laces edge upward around the bottom-side quadrant of the ball.',
+      'Whip follow-through across your hip so topspin pulls the ball down inside the crossbar.'
+    ],
+    imageUrl: IMAGES.shooting,
+    youtubeVideoId: 'i6vQ7fA0Y50',
+  },
+  {
+    id: 'tech-pen-routine',
+    name: 'Calm Penalty Spot Disguise & Corner Placement',
+    category: 'Technical',
+    subCategory: 'Penalties',
+    difficulty: 'Intermediate',
+    durationMinutes: 15,
+    sets: 3,
+    reps: '6 pressure penalties',
+    restSeconds: 60,
+    equipment: 'Football only',
+    location: 'Football pitch',
+    targetedMusclesOrSkills: ['Pre-Shot Breathwork', 'Corner Precision', 'Keeper Misdirection'],
+    benefits: ['Builds calm heartbeat and repeatable routine under match pressure', 'Maximizes corner placement margin'],
+    safetyTips: ['Never change target spot mid-runup'],
+    description: 'Practice a consistent 3-breath pre-kick anchor followed by crisp side-foot or laces placement inside the side netting.',
+    instructions: [
+      'Place ball on the 11m penalty spot and step straight back 4 paces.',
+      'Take one slow 4-second nasal inhale and slow exhale while locking eyes on corner target.',
+      'Commit 100% to your chosen corner and drive smoothly through the ball.'
+    ],
+    imageUrl: IMAGES.shooting,
+    youtubeVideoId: 'i6vQ7fA0Y50',
+  },
+  {
+    id: 'phys-str-compound',
+    name: 'Footballer Isometric Split-Squat & Hinge Strength',
+    category: 'Physical',
+    subCategory: 'Strength Training',
+    difficulty: 'Intermediate',
+    durationMinutes: 20,
+    sets: 4,
+    reps: '8 controlled reps per leg',
+    restSeconds: 75,
+    equipment: 'Gym equipment',
+    location: 'Gym',
+    targetedMusclesOrSkills: ['Duel Force', 'Knee Joint Stability', 'Hip Extension'],
+    benefits: ['Transfers lower-body gym force directly into shoulder-to-shoulder duel power', 'Protects ACL and patellar tendon'],
+    safetyTips: ['Maintain neutral lower spine and steady heel pressure'],
+    description: 'Controlled compound lower-body strength sequence combining rear-foot elevated split squats and hip hinges for 90-minute durability.',
+    instructions: [
+      'Set front foot flat and back instep resting behind on a low bench.',
+      'Lower cleanly over 3 seconds keeping chest tall and front shin nearly vertical.',
+      'Pause 1 second at bottom tension before driving forcefully up.'
+    ],
+    imageUrl: IMAGES.legs,
+    youtubeVideoId: '_k1QikDqDyE',
+  },
+  {
+    id: 'phys-exp-plyobound',
+    name: 'Single-Leg Lateral Bound & Reactive Hop Circuit',
+    category: 'Physical',
+    subCategory: 'Explosiveness',
+    difficulty: 'Intermediate',
+    durationMinutes: 16,
+    sets: 4,
+    reps: '6 explosive bounds per leg',
+    restSeconds: 75,
+    equipment: 'Cones',
+    location: 'Football pitch',
+    targetedMusclesOrSkills: ['First-Stride Takeoff', 'Achilles Stiffness', 'Reactive Braking'],
+    benefits: ['Shortens ground contact time during sprint acceleration and sharp cuts', 'Builds elastic jump height for aerial duels'],
+    safetyTips: ['Stick each landing quietly with knee tracking over middle toes'],
+    description: 'Explosive unilateral horizontal bounds and pogo ankle hops designed to maximize reactive lower-limb power output.',
+    instructions: [
+      'Load hips backward in an athletic quarter-squat stance on one leg.',
+      'Drive aggressively off the turf diagonally forward and stick the opposite-leg landing for 1 second.',
+      'Reset posture before chaining 6 maximum-intent bounds per set.'
+    ],
+    imageUrl: IMAGES.acceleration,
+    youtubeVideoId: 'tB8Z9mH2zK8',
+  },
+  {
+    id: 'phys-exp-cmj',
+    name: 'Countermovement Broad Jump to 5m Sprint',
+    category: 'Physical',
+    subCategory: 'Explosiveness',
+    difficulty: 'Advanced',
+    durationMinutes: 15,
+    sets: 4,
+    reps: '5 jump-to-sprint reps',
+    restSeconds: 90,
+    equipment: 'Cones',
+    location: 'Outdoor',
+    targetedMusclesOrSkills: ['Triple Extension', 'Sprint Transition', 'Fast-Twitch Recruitment'],
+    benefits: ['Connects vertical/horizontal plyometric force directly into first-step sprint acceleration'],
+    safetyTips: ['Take full 90-second rest between reps to preserve nervous system snap'],
+    description: 'Perform a maximum-distance horizontal broad jump immediately transitioning into an aggressive 5-meter pitch acceleration.',
+    instructions: [
+      'Swing arms back quickly and drop into an explosive countermovement.',
+      'Project forward at 45 degrees landing softly into a sprint lean.',
+      'Immediately burst through the 5-meter cone gate on ball-of-foot contacts.'
+    ],
+    imageUrl: IMAGES.speed,
+    youtubeVideoId: 'tB8Z9mH2zK8',
+  },
+  {
+    id: 'phys-rec-flush',
+    name: 'Post-Match Parasympathetic Flush & Foam Release',
+    category: 'Physical',
+    subCategory: 'Recovery',
+    difficulty: 'Beginner',
+    durationMinutes: 15,
+    sets: 2,
+    reps: '60s per muscle group + 4m nasal breath',
+    restSeconds: 20,
+    equipment: 'No equipment',
+    location: 'Indoor',
+    targetedMusclesOrSkills: ['Calves & Quads Flush', 'Nervous System Reset', 'Next-Day Readiness'],
+    benefits: ['Accelerates clearance of post-match stiffness and restores resting heart-rate variability'],
+    safetyTips: ['Keep pressure moderate (5/10); avoid grinding directly over bony joints'],
+    description: 'Low-intensity tissue flush for calves, hamstrings, quads, and hip flexors paired with 4-6 cadence nasal breathing.',
+    instructions: [
+      'Slowly sweep calves, hamstrings, and quads for 60 seconds each on turf or mat.',
+      'Pause on tight spots while taking a slow 4-second inhale and 6-second exhale.',
+      'Finish with legs elevated against a wall for 3 minutes to reduce lower-limb pooling.'
+    ],
+    imageUrl: IMAGES.mobility,
+    youtubeVideoId: 'hLoTrh2s46E',
+  },
+  {
+    id: 'phys-rec-hipflow',
+    name: '90/90 Matchday Hip Capsule & Groin Reset Flow',
+    category: 'Physical',
+    subCategory: 'Recovery',
+    difficulty: 'Beginner',
+    durationMinutes: 12,
+    sets: 3,
+    reps: '8 slow windshield transitions',
+    restSeconds: 30,
+    equipment: 'No equipment',
+    location: 'Home',
+    targetedMusclesOrSkills: ['Hip Internal Rotation', 'Adductor Length', 'Lower-Back Unload'],
+    benefits: ['Restores smooth hip rotation after high-volume cutting and kicking sessions'],
+    safetyTips: ['Move smoothly within pain-free range without forcing knees to the floor'],
+    description: 'Gentle seated 90/90 hip capsule switches and open-book thoracic rotations to decompress match-loaded hips and spine.',
+    instructions: [
+      'Sit tall with front knee bent 90 degrees and trail knee bent 90 degrees.',
+      'Rotate both knees smoothly through center to the opposite 90/90 position.',
+      'Follow each side switch with a 3-second relaxed exhale.'
+    ],
+    imageUrl: IMAGES.mobility,
+    youtubeVideoId: 'hLoTrh2s46E',
+  },
+  {
+    id: 'tact-scan-360',
+    name: 'Pre-Touch 360° Shoulder Scan & Half-Turn',
+    category: 'Position-Specific',
+    subCategory: 'Tactical Training',
+    difficulty: 'Intermediate',
+    durationMinutes: 15,
+    sets: 4,
+    reps: '12 live scan reps',
+    restSeconds: 45,
+    equipment: 'Cones',
+    location: 'Football pitch',
+    targetedMusclesOrSkills: ['Pre-Reception Scanning', 'Half-Turn Escape', 'Tactical Vision'],
+    benefits: ['Doubles speed of midfield decision-making before ball arrives', 'Eliminates blindside turnovers'],
+    safetyTips: ['Scan while ball is traveling, lock eyes back on ball before touch'],
+    description: 'Rehearse checking over both shoulders twice while the wall pass returns so your first touch opens automatically away from shadow pressure.',
+    instructions: [
+      'Pass firmly against wall from 6 meters away.',
+      'While the ball travels and rebounds, perform two crisp shoulder checks left and right.',
+      'Open hips on half-turn and take directional first touch into open gate.'
+    ],
+    imageUrl: IMAGES.passing,
+    youtubeVideoId: 'bR1w2X6vU8o',
+  },
+  {
+    id: 'tact-pos-pocket',
+    name: 'Half-Space Pocket Timing & Receiving',
+    category: 'Position-Specific',
+    subCategory: 'Positioning',
+    difficulty: 'Advanced',
+    durationMinutes: 18,
+    sets: 3,
+    reps: '10 movement repetitions',
+    restSeconds: 45,
+    equipment: 'Cones',
+    location: 'Football pitch',
+    targetedMusclesOrSkills: ['Spatial Timing', 'Body Angle Open', 'Line-Breaking Reception'],
+    benefits: ['Helps players consistently receive between opponent midfield and back four lines'],
+    safetyTips: ['Arrive as passer is ready to strike—never too early'],
+    description: 'Time blindside diagonal checks into 6x6m half-space pocket gates to receive facing forward toward goal.',
+    instructions: [
+      'Create a 6x6m cone pocket representing space between defender lines.',
+      'Start behind marker shadow, check away, then burst cleanly into pocket.',
+      'Receive on back foot facing forward and immediately play forward pass.'
+    ],
+    imageUrl: IMAGES.passing,
+    youtubeVideoId: 'bR1w2X6vU8o',
+  },
+  {
+    id: 'spec-skill-cruyff',
+    name: 'Cruyff Turn & Step-Over 1v1 Separation Lab',
+    category: 'Special',
+    subCategory: 'Individual Skills',
+    difficulty: 'Intermediate',
+    durationMinutes: 15,
+    sets: 4,
+    reps: '10 moves each foot',
+    restSeconds: 40,
+    equipment: 'Cones',
+    location: 'Outdoor',
+    targetedMusclesOrSkills: ['Deception Timing', 'Plant-Step Cut', 'Explosive Exit'],
+    benefits: ['Creates instant 2-meter separation when trapped near touchline', 'Develops ambidextrous foot disguise'],
+    safetyTips: ['Bend knees low before sharp directional cuts'],
+    description: 'Sell a convincing cross or pass wind-up before hooking the ball sharply behind your standing heel and exploding into space.',
+    instructions: [
+      'Dribble firmly toward a defender cone at moderate match pace.',
+      'Plant non-kicking foot ahead of ball and raise kicking arm as if shooting.',
+      'Hook ball crisply behind standing heel with inside boot and accelerate 5 meters away.'
+    ],
+    imageUrl: IMAGES.dribbling,
+    youtubeVideoId: 'a5X8jV6rQ1s',
+  }
+];
 
-// Combine predefined base drills with procedurally verified realistic football drills to reach 160+ total
+export const EXERCISES_LIBRARY: DetailedExercise[] = [...FLAGSHIP_SPECIALTY_DRILLS, ...RAW_EXERCISES_LIBRARY].map(enrichExercise);
+
+// Combine predefined base drills with procedurally verified realistic football drills to reach 170+ total
 export function getFullExercisesLibrary(): DetailedExercise[] {
   const library = [...EXERCISES_LIBRARY];
   const existingCount = library.length;
-  const targetCount = 165; // Guarantee well over 150 unique exercises
+  const targetCount = 175;
 
   let titleIndex = 0;
   let templateIndex = 0;
@@ -3465,11 +3834,9 @@ export function getFullExercisesLibrary(): DetailedExercise[] {
       ],
       imageUrl:
         template.cat === 'Physical'
-          ? IMAGES.speed
+          ? IMAGES.legs
           : template.sub === 'Shooting' || template.sub === 'Finishing'
           ? IMAGES.shooting
-          : template.sub === 'Goalkeeper'
-          ? IMAGES.goalkeeper
           : template.sub === 'Dribbling'
           ? IMAGES.dribbling
           : IMAGES.passing

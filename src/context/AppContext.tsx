@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
 import confetti from 'canvas-confetti';
 import {
   UserProfile,
@@ -9,12 +9,21 @@ import {
   MentalJournalEntry,
   RecoveryLog,
   PersonalRecords,
-  DailyInsight
+  DailyInsight,
+  BaseThemeMode,
+  ThemePreference,
 } from '../types';
-import { ALL_BADGES, DAILY_CHALLENGES } from '../data/challenges';
 import { ALL_EXERCISES } from '../data/exercisesData';
+import {
+  ComputedThemePalette,
+  DEFAULT_ACCENT_COLOR,
+  THEME_PRESETS,
+  applyThemePaletteToDocument,
+  computeThemePalette,
+  normalizeHex,
+} from '../utils/themeEngine';
 
-export type AppTheme = 'dark' | 'light';
+export type AppTheme = BaseThemeMode;
 
 interface ActiveWorkoutState {
   isActive: boolean;
@@ -32,6 +41,11 @@ interface ActiveWorkoutState {
 interface AppContextType {
   user: UserProfile;
   theme: AppTheme;
+  themePreference: ThemePreference;
+  palette: ComputedThemePalette;
+  setBaseMode: (mode: BaseThemeMode) => void;
+  setAccentColor: (hex: string, presetId?: string) => void;
+  setThemePreset: (presetId: string) => void;
   setTheme: (t: AppTheme) => void;
   toggleTheme: () => void;
   updateUser: (updates: Partial<UserProfile>) => Promise<void>;
@@ -49,7 +63,6 @@ interface AppContextType {
   completeChallenge: (challengeId: string) => Promise<void>;
   dailyInsight: DailyInsight | null;
   refreshDailyInsight: () => Promise<void>;
-  // Active Workout Runner
   activeWorkout: ActiveWorkoutState;
   startWorkout: (title: string, type: TrainingSession['type'], exercises: Exercise[]) => void;
   startSingleExercise: (exercise: DetailedExercise) => void;
@@ -61,7 +74,6 @@ interface AppContextType {
   nextExercise: () => void;
   prevExercise: () => void;
   startRestTimer: (seconds?: number) => void;
-  // Stats
   totalMinutesTrained: number;
   currentStreak: number;
   todaySession: TrainingSession | null;
@@ -71,13 +83,22 @@ interface AppContextType {
   dismissBadgeNotification: () => void;
 }
 
-const STORAGE_KEY = 'pro11_player_profile';
-const THEME_KEY = 'pro11_theme';
+const STORAGE_KEY = 'prome_player_profile';
+const LEGACY_STORAGE_KEY = 'pro11_player_profile';
+const THEME_PREF_KEY = 'prome_theme_preference';
+const LEGACY_EXPERIENCE_KEY = 'prome_experience_theme';
+const LEGACY_THEME_KEY = 'pro11_theme';
+
+const DEFAULT_THEME_PREFERENCE: ThemePreference = {
+  mode: 'dark',
+  accentColor: DEFAULT_ACCENT_COLOR,
+  presetId: 'prome-lime',
+};
 
 const DEFAULT_USER: UserProfile = {
   id: 'player_default',
   name: 'Alex Rivera',
-  email: 'alex.rivera@pro11.club',
+  email: 'alex.rivera@prome.club',
   age: 18,
   position: 'Central Midfielder',
   experience: 'Intermediate',
@@ -98,9 +119,9 @@ const DEFAULT_USER: UserProfile = {
       milestones: [
         { text: 'Complete 30 clean 2-touch passes against wall', completed: true },
         { text: 'Achieve 60 one-touch weak-foot passes in rhythm', completed: false },
-        { text: 'Complete 100 continuous alternating touches', completed: false }
+        { text: 'Complete 100 continuous alternating touches', completed: false },
       ],
-      aiTip: 'Lock your ankle and strike with the hard instep. Keep standing foot planted 15cm from ball.'
+      aiTip: 'Lock your ankle and strike with the hard instep. Keep standing foot planted 15cm from ball.',
     },
     {
       id: 'goal-speed-accel',
@@ -111,10 +132,10 @@ const DEFAULT_USER: UserProfile = {
       milestones: [
         { text: 'Drill 45-degree acceleration angle mechanics', completed: true },
         { text: 'Log 8 high-effort sprint intervals weekly', completed: false },
-        { text: 'Perform electronic or video timed 10m trial', completed: false }
+        { text: 'Perform electronic or video timed 10m trial', completed: false },
       ],
-      aiTip: 'Focus on horizontal ground drive on strides 1 through 3 instead of popping upright.'
-    }
+      aiTip: 'Focus on horizontal ground drive on strides 1 through 3 instead of popping upright.',
+    },
   ],
   sessions: [],
   bookmarks: ['tact-gegenpress', 'acad-trial-prep'],
@@ -125,35 +146,56 @@ const DEFAULT_USER: UserProfile = {
     jugglingRecord: 42,
     sprintTime30m: null,
     wallPasses60s: 38,
-    beepTestLevel: null
+    beepTestLevel: null,
   },
   mentalJournal: [],
   recoveryLogs: [],
   unlockedBadges: [],
   completedChallenges: [],
-  createdAt: new Date().toISOString()
+  createdAt: new Date().toISOString(),
 };
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
-export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [theme, setThemeState] = useState<AppTheme>(() => {
-    try {
-      const savedTheme = localStorage.getItem(THEME_KEY) as AppTheme;
-      if (savedTheme === 'light' || savedTheme === 'dark') {
-        return savedTheme;
-      }
-    } catch (e) {
-      // ignore
+function loadInitialThemePreference(): ThemePreference {
+  try {
+    const raw = localStorage.getItem(THEME_PREF_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      const mode: BaseThemeMode = parsed.mode === 'light' ? 'light' : 'dark';
+      const accentColor = normalizeHex(parsed.accentColor, DEFAULT_ACCENT_COLOR);
+      const presetId = typeof parsed.presetId === 'string' ? parsed.presetId : 'custom';
+      return { mode, accentColor, presetId };
     }
-    return 'dark';
-  });
+    const legacyExp = localStorage.getItem(LEGACY_EXPERIENCE_KEY) || localStorage.getItem(LEGACY_THEME_KEY);
+    if (legacyExp === 'light' || legacyExp === 'kids') {
+      return { ...DEFAULT_THEME_PREFERENCE, mode: 'light' };
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return DEFAULT_THEME_PREFERENCE;
+}
+
+export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [themePreference, setThemePreference] = useState<ThemePreference>(loadInitialThemePreference);
+
+  const palette = useMemo(
+    () => computeThemePalette(themePreference.mode, themePreference.accentColor),
+    [themePreference.mode, themePreference.accentColor]
+  );
+
+  const theme: AppTheme = themePreference.mode;
 
   const [user, setUser] = useState<UserProfile>(() => {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY);
+      const saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
       if (saved) {
-        return JSON.parse(saved);
+        const parsed = JSON.parse(saved);
+        if (parsed.email === 'alex.rivera@pro11.club') {
+          parsed.email = 'alex.rivera@prome.club';
+        }
+        return parsed;
       }
     } catch (e) {
       console.error('Failed to load local profile:', e);
@@ -164,7 +206,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [dailyInsight, setDailyInsight] = useState<DailyInsight | null>(null);
   const [newBadgeUnlocked, setNewBadgeUnlocked] = useState<string | null>(null);
 
-  // Active workout runner state
   const [activeWorkout, setActiveWorkout] = useState<ActiveWorkoutState>({
     isActive: false,
     sessionTitle: '',
@@ -175,47 +216,69 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     isPaused: false,
     completedExerciseIds: [],
     isResting: false,
-    restSecondsRemaining: 0
+    restSecondsRemaining: 0,
   });
 
-  // Apply theme to document
+  // Apply dynamic WCAG-safe theme palette to document root
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
-    document.documentElement.classList.toggle('dark', theme === 'dark');
-    document.documentElement.classList.toggle('light', theme === 'light');
+    applyThemePaletteToDocument(palette);
     try {
-      localStorage.setItem(THEME_KEY, theme);
-    } catch (e) {
+      localStorage.setItem(THEME_PREF_KEY, JSON.stringify(themePreference));
+    } catch {
       // ignore
     }
-  }, [theme]);
+  }, [palette, themePreference]);
 
-  const setTheme = (t: AppTheme) => {
-    setThemeState(t);
+  const setBaseMode = (mode: BaseThemeMode) => {
+    setThemePreference((prev) => ({ ...prev, mode }));
   };
+
+  const setAccentColor = (hex: string, presetId?: string) => {
+    const clean = normalizeHex(hex, DEFAULT_ACCENT_COLOR);
+    const matchingPreset = THEME_PRESETS.find((p) => p.accentHex.toLowerCase() === clean.toLowerCase());
+    setThemePreference((prev) => ({
+      ...prev,
+      accentColor: clean,
+      presetId: presetId || matchingPreset?.id || 'custom',
+    }));
+  };
+
+  const setThemePreset = (presetId: string) => {
+    const found = THEME_PRESETS.find((p) => p.id === presetId);
+    if (!found) return;
+    setThemePreference((prev) => ({
+      ...prev,
+      accentColor: found.accentHex,
+      presetId: found.id,
+    }));
+  };
+
+  const setTheme = (t: AppTheme) => setBaseMode(t);
 
   const toggleTheme = () => {
-    setThemeState(prev => (prev === 'dark' ? 'light' : 'dark'));
+    setThemePreference((prev) => ({
+      ...prev,
+      mode: prev.mode === 'dark' ? 'light' : 'dark',
+    }));
   };
 
-  // Workout timer & Rest ticker
   useEffect(() => {
     let timer: any;
     if (activeWorkout.isActive && !activeWorkout.isPaused) {
       timer = setInterval(() => {
-        setActiveWorkout(prev => {
+        setActiveWorkout((prev) => {
           if (prev.isResting && (prev.restSecondsRemaining || 0) > 0) {
             const nextRest = (prev.restSecondsRemaining || 1) - 1;
             return {
               ...prev,
               secondsElapsed: prev.secondsElapsed + 1,
               restSecondsRemaining: nextRest,
-              isResting: nextRest > 0
+              isResting: nextRest > 0,
             };
           }
           return {
             ...prev,
-            secondsElapsed: prev.secondsElapsed + 1
+            secondsElapsed: prev.secondsElapsed + 1,
           };
         });
       }, 1000);
@@ -223,7 +286,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return () => clearInterval(timer);
   }, [activeWorkout.isActive, activeWorkout.isPaused]);
 
-  // Sync state to server & localStorage
   const persistUser = async (updated: UserProfile) => {
     setUser(updated);
     try {
@@ -231,14 +293,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       await fetch('/api/user-data', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId: updated.id, data: updated })
+        body: JSON.stringify({ userId: updated.id, data: updated }),
       });
     } catch (err) {
       console.warn('Saved locally:', err);
     }
   };
 
-  // Initial load from server
   useEffect(() => {
     async function loadServerData() {
       try {
@@ -246,11 +307,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (res.ok) {
           const data = await res.json();
           if (data && data.user) {
-            setUser(prev => ({ ...prev, ...data.user }));
-            localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...user, ...data.user }));
+            const merged = { ...user, ...data.user };
+            if (merged.email === 'alex.rivera@pro11.club') {
+              merged.email = 'alex.rivera@prome.club';
+            }
+            setUser(merged);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
           }
         }
-      } catch (e) {
+      } catch {
         console.log('Using local user data cache');
       }
     }
@@ -265,8 +330,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           userProfile: user,
-          currentStreak: calculateStreak(user.sessions)
-        })
+          currentStreak: calculateStreak(user.sessions),
+        }),
       });
       if (res.ok) {
         const data = await res.json();
@@ -277,11 +342,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
-  // Streak calculation based on real session dates
   function calculateStreak(sessions: TrainingSession[]): number {
     if (!sessions || sessions.length === 0) return 0;
 
-    const dateSet = new Set(sessions.map(s => s.date.slice(0, 10)));
+    const dateSet = new Set(sessions.map((s) => s.date.slice(0, 10)));
     const sortedDates = Array.from(dateSet).sort().reverse();
     if (sortedDates.length === 0) return 0;
 
@@ -290,7 +354,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     const mostRecent = sortedDates[0];
     if (mostRecent !== todayStr && mostRecent !== yesterday) {
-      return 0; // Streak broken
+      return 0;
     }
 
     let streak = 0;
@@ -310,7 +374,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return streak;
   }
 
-  // Check and unlock badges based on real activity
   function checkBadges(currentProfile: UserProfile): { updatedBadges: string[]; justUnlocked: string | null } {
     const existing = new Set(currentProfile.unlockedBadges || []);
     let justUnlocked: string | null = null;
@@ -357,7 +420,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     return {
       updatedBadges: Array.from(existing),
-      justUnlocked
+      justUnlocked,
     };
   }
 
@@ -367,9 +430,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         particleCount: 80,
         spread: 70,
         origin: { y: 0.6 },
-        colors: ['#ccff00', '#ffffff', '#22c55e']
+        colors: [palette.accent, '#ffffff', '#10b981'],
       });
-    } catch (e) {
+    } catch {
       // ignore
     }
   };
@@ -389,13 +452,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const newSession: TrainingSession = {
       ...sessionData,
       id: `session-${Date.now()}`,
-      date: new Date().toISOString()
+      date: new Date().toISOString(),
     };
 
     const updatedSessions = [newSession, ...user.sessions];
     const updatedUser: UserProfile = {
       ...user,
-      sessions: updatedSessions
+      sessions: updatedSessions,
     };
 
     const { updatedBadges, justUnlocked } = checkBadges(updatedUser);
@@ -412,18 +475,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const addGoal = async (goalData: Omit<PlayerGoal, 'id'>) => {
     const newGoal: PlayerGoal = {
       ...goalData,
-      id: `goal-${Date.now()}`
+      id: `goal-${Date.now()}`,
     };
     await updateUser({ goals: [newGoal, ...user.goals] });
   };
 
   const updateGoal = async (id: string, updates: Partial<PlayerGoal>) => {
-    const updatedGoals = user.goals.map(g => (g.id === id ? { ...g, ...updates } : g));
+    const updatedGoals = user.goals.map((g) => (g.id === id ? { ...g, ...updates } : g));
     await updateUser({ goals: updatedGoals });
   };
 
   const deleteGoal = async (id: string) => {
-    const filtered = user.goals.filter(g => g.id !== id);
+    const filtered = user.goals.filter((g) => g.id !== id);
     await updateUser({ goals: filtered });
   };
 
@@ -431,7 +494,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const newEntry: MentalJournalEntry = {
       ...entry,
       id: `mj-${Date.now()}`,
-      date: new Date().toISOString()
+      date: new Date().toISOString(),
     };
     await updateUser({ mentalJournal: [newEntry, ...user.mentalJournal] });
   };
@@ -440,7 +503,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const newLog: RecoveryLog = {
       ...recovery,
       id: `rec-${Date.now()}`,
-      date: new Date().toISOString()
+      date: new Date().toISOString(),
     };
     await updateUser({ recoveryLogs: [newLog, ...user.recoveryLogs] });
   };
@@ -449,8 +512,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     await updateUser({
       personalRecords: {
         ...user.personalRecords,
-        ...records
-      }
+        ...records,
+      },
     });
   };
 
@@ -478,7 +541,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const set = new Set(user.completedExerciseIds || []);
     set.add(exerciseId);
 
-    const exerciseObj = ALL_EXERCISES.find(e => e.id === exerciseId);
+    const exerciseObj = ALL_EXERCISES.find((e) => e.id === exerciseId);
     const title = exerciseObj ? exerciseObj.name : 'Completed Training Drill';
 
     const newSession: TrainingSession = {
@@ -501,16 +564,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           objective: exerciseObj?.benefits?.[0] || 'Technical Mastery',
           explanation: exerciseObj?.description || '',
           coachTips: exerciseObj?.safetyTips?.[0] || 'Clean mechanics.',
-          completed: true
-        }
+          completed: true,
+        },
       ],
-      achievements: `Mastered drill: ${title}`
+      achievements: `Mastered drill: ${title}`,
     };
 
     const updatedUser: UserProfile = {
       ...user,
       completedExerciseIds: Array.from(set),
-      sessions: [newSession, ...user.sessions]
+      sessions: [newSession, ...user.sessions],
     };
 
     const { updatedBadges, justUnlocked } = checkBadges(updatedUser);
@@ -539,7 +602,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     await updateUser({ completedChallenges: Array.from(set) });
   };
 
-  // Workout runner controls
   const startWorkout = (title: string, type: TrainingSession['type'], exercises: Exercise[]) => {
     setActiveWorkout({
       isActive: true,
@@ -551,7 +613,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       isPaused: false,
       completedExerciseIds: [],
       isResting: false,
-      restSecondsRemaining: 0
+      restSecondsRemaining: 0,
     });
   };
 
@@ -568,17 +630,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         difficulty: exercise.difficulty,
         objective: exercise.benefits[0] || exercise.description,
         explanation: exercise.instructions.join(' '),
-        coachTips: exercise.safetyTips[0] || 'Focus on sharp mechanics.'
-      }
+        coachTips: exercise.safetyTips[0] || 'Focus on sharp mechanics.',
+      },
     ]);
   };
 
   const pauseWorkout = () => {
-    setActiveWorkout(prev => ({ ...prev, isPaused: true }));
+    setActiveWorkout((prev) => ({ ...prev, isPaused: true }));
   };
 
   const resumeWorkout = () => {
-    setActiveWorkout(prev => ({ ...prev, isPaused: false }));
+    setActiveWorkout((prev) => ({ ...prev, isPaused: false }));
   };
 
   const cancelWorkout = () => {
@@ -592,12 +654,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       isPaused: false,
       completedExerciseIds: [],
       isResting: false,
-      restSecondsRemaining: 0
+      restSecondsRemaining: 0,
     });
   };
 
   const toggleActiveExercise = (id: string) => {
-    setActiveWorkout(prev => {
+    setActiveWorkout((prev) => {
       const set = new Set(prev.completedExerciseIds);
       if (set.has(id)) {
         set.delete(id);
@@ -609,26 +671,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const nextExercise = () => {
-    setActiveWorkout(prev => ({
+    setActiveWorkout((prev) => ({
       ...prev,
       currentExerciseIndex: Math.min(prev.exercises.length - 1, prev.currentExerciseIndex + 1),
-      isResting: false
+      isResting: false,
     }));
   };
 
   const prevExercise = () => {
-    setActiveWorkout(prev => ({
+    setActiveWorkout((prev) => ({
       ...prev,
       currentExerciseIndex: Math.max(0, prev.currentExerciseIndex - 1),
-      isResting: false
+      isResting: false,
     }));
   };
 
   const startRestTimer = (seconds: number = 45) => {
-    setActiveWorkout(prev => ({
+    setActiveWorkout((prev) => ({
       ...prev,
       isResting: true,
-      restSecondsRemaining: seconds
+      restSecondsRemaining: seconds,
     }));
   };
 
@@ -637,19 +699,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const completedIds = activeWorkout.completedExerciseIds;
 
     const newCompleted = new Set(user.completedExerciseIds || []);
-    completedIds.forEach(id => newCompleted.add(id));
+    completedIds.forEach((id) => newCompleted.add(id));
 
     await logSession({
       title: activeWorkout.sessionTitle || 'Training Session',
       type: activeWorkout.sessionType,
       durationMinutes: durationMins,
       difficultyRating: rpe,
-      exercises: activeWorkout.exercises.map(ex => ({
+      exercises: activeWorkout.exercises.map((ex) => ({
         ...ex,
-        completed: completedIds.includes(ex.id)
+        completed: completedIds.includes(ex.id),
       })),
       notes,
-      achievements: `${completedIds.length}/${activeWorkout.exercises.length} drills completed in ${durationMins}m`
+      achievements: `${completedIds.length}/${activeWorkout.exercises.length} drills completed in ${durationMins}m`,
     });
 
     await updateUser({ completedExerciseIds: Array.from(newCompleted) });
@@ -664,14 +726,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const currentStreak = calculateStreak(user.sessions);
 
   const todayStr = new Date().toISOString().slice(0, 10);
-  const todaySession = user.sessions.find(s => s.date.slice(0, 10) === todayStr) || null;
+  const todaySession = user.sessions.find((s) => s.date.slice(0, 10) === todayStr) || null;
 
   const dailyScore = todaySession
     ? Math.min(
         100,
         Math.round(
           50 +
-            (todaySession.exercises.filter(e => e.completed).length / Math.max(1, todaySession.exercises.length)) * 30 +
+            (todaySession.exercises.filter((e) => e.completed).length / Math.max(1, todaySession.exercises.length)) *
+              30 +
             Math.min(20, todaySession.durationMinutes / 3)
         )
       )
@@ -682,6 +745,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       value={{
         user,
         theme,
+        themePreference,
+        palette,
+        setBaseMode,
+        setAccentColor,
+        setThemePreset,
         setTheme,
         toggleTheme,
         updateUser,
@@ -716,7 +784,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         dailyScore,
         unlockedBadgesList: user.unlockedBadges || [],
         newBadgeUnlocked,
-        dismissBadgeNotification
+        dismissBadgeNotification,
       }}
     >
       {children}

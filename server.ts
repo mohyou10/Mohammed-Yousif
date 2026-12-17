@@ -3,6 +3,7 @@ import { GoogleGenAI } from '@google/genai';
 import path from 'path';
 import fs from 'fs';
 import dotenv from 'dotenv';
+import { enforceScheduleRestAndSafety } from './src/utils/trainingIntelligence';
 
 dotenv.config();
 
@@ -14,7 +15,8 @@ app.use(express.json({ limit: '10mb' }));
 
 // Local JSON Database for persistent user storage
 const DATA_DIR = path.resolve(process.cwd(), 'data');
-const DB_FILE = path.join(DATA_DIR, 'pro11_store.json');
+const DB_FILE = path.join(DATA_DIR, 'prome_store.json');
+const LEGACY_DB_FILE = path.join(DATA_DIR, 'pro11_store.json');
 
 if (!fs.existsSync(DATA_DIR)) {
   fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -29,6 +31,12 @@ function loadDatabase(): UserDataStore {
     if (fs.existsSync(DB_FILE)) {
       const raw = fs.readFileSync(DB_FILE, 'utf-8');
       return JSON.parse(raw);
+    }
+    if (fs.existsSync(LEGACY_DB_FILE)) {
+      const raw = fs.readFileSync(LEGACY_DB_FILE, 'utf-8');
+      const parsed = JSON.parse(raw);
+      fs.writeFileSync(DB_FILE, JSON.stringify(parsed, null, 2), 'utf-8');
+      return parsed;
     }
   } catch (err) {
     console.error('Error reading database file:', err);
@@ -66,11 +74,14 @@ function getGenAI(): GoogleGenAI | null {
 
 // Health & System status
 app.get('/api/health', (req: Request, res: Response) => {
-  const hasApiKey = Boolean(process.env.GEMINI_API_KEY);
+  const hasApiKey = Boolean(process.env.GEMINI_API_KEY?.trim());
   res.json({
     status: 'ok',
-    app: 'PRO11',
+    app: 'PROME',
     aiConfigured: hasApiKey,
+    geminiKeyConfigured: hasApiKey,
+    storage: 'json-store',
+    timestamp: new Date().toISOString(),
   });
 });
 
@@ -215,7 +226,7 @@ async function validateYouTubeOembed(videoIdOrUrl: string): Promise<{ valid: boo
   try {
     const oembedUrl = `https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${id}&format=json`;
     const res = await fetch(oembedUrl, {
-      headers: { 'User-Agent': 'PRO11-Media-Validator/1.0' },
+      headers: { 'User-Agent': 'PROME-Media-Validator/1.0' },
       signal: AbortSignal.timeout(6000),
     });
 
@@ -240,13 +251,19 @@ async function validateYouTubeOembed(videoIdOrUrl: string): Promise<{ valid: boo
 }
 
 async function validateImageUrl(url: string): Promise<{ valid: boolean; contentType?: string; status?: number; error?: string }> {
-  if (!url || !url.startsWith('http')) {
+  if (!url || (!url.startsWith('http') && !url.startsWith('/'))) {
     return { valid: false, error: 'Invalid URL format' };
+  }
+  if (url.startsWith('/')) {
+    const localPath = path.resolve(process.cwd(), 'public', url.replace(/^\/+/, ''));
+    return fs.existsSync(localPath)
+      ? { valid: true, contentType: 'image/jpeg', status: 200 }
+      : { valid: false, status: 404, error: 'Local asset missing' };
   }
   try {
     let res = await fetch(url, {
       method: 'HEAD',
-      headers: { 'User-Agent': 'PRO11-Media-Validator/1.0' },
+      headers: { 'User-Agent': 'PROME-Media-Validator/1.0' },
       signal: AbortSignal.timeout(6000),
     });
 
@@ -254,7 +271,7 @@ async function validateImageUrl(url: string): Promise<{ valid: boolean; contentT
       res = await fetch(url, {
         method: 'GET',
         headers: {
-          'User-Agent': 'PRO11-Media-Validator/1.0',
+          'User-Agent': 'PROME-Media-Validator/1.0',
           'Range': 'bytes=0-100',
         },
         signal: AbortSignal.timeout(6000),
@@ -483,24 +500,146 @@ app.post('/api/media/validate-batch', async (req: Request, res: Response) => {
 
 
 // ----------------------------------------------------
-// AI COACH CHAT ENDPOINT
+// GEMINI INTERACTIONS HELPERS (PROME AI ENGINE)
+// ----------------------------------------------------
+const DEFAULT_COACH_MODEL = process.env.GEMINI_MODEL || 'gemini-4-hydrogen';
+const VISUAL_DRILL_MODEL = 'gemini-3.1-flash-lite-image';
+
+function extractInteractionText(interaction: any): string {
+  if (Array.isArray(interaction?.steps)) {
+    let full = '';
+    for (const step of interaction.steps) {
+      if (step.type === 'model_output' && Array.isArray(step.content)) {
+        for (const block of step.content) {
+          if (block.type === 'text' && block.text) {
+            full += block.text;
+          }
+        }
+      }
+    }
+    if (full.trim()) return full.trim();
+  }
+  return typeof interaction?.output_text === 'string' ? interaction.output_text.trim() : '';
+}
+
+function classifyGeminiError(err: any): {
+  httpStatus: number;
+  code: 'API_KEY_MISSING' | 'BILLING_REQUIRED' | 'API_KEY_INVALID' | 'QUOTA_EXCEEDED' | 'AI_SERVICE_ERROR';
+  error: string;
+  setupUrl?: string;
+  details?: string;
+} {
+  const rawMessage = err?.message || String(err || 'Unknown Gemini error');
+  const lower = rawMessage.toLowerCase();
+
+  if (
+    lower.includes('billing') ||
+    lower.includes('free tier is not available') ||
+    lower.includes('permission_denied') ||
+    err?.status === 403
+  ) {
+    return {
+      httpStatus: 402,
+      code: 'BILLING_REQUIRED',
+      error:
+        'Live Gemini AI is blocked because this Google AI Studio project does not have billing enabled yet. Enable billing on the project or attach a billing-enabled GEMINI_API_KEY in Settings > Secrets.',
+      setupUrl: 'https://aistudio.google.com/billing',
+      details: rawMessage,
+    };
+  }
+
+  if (lower.includes('api_key_invalid') || lower.includes('api key not valid') || err?.status === 400) {
+    return {
+      httpStatus: 400,
+      code: 'API_KEY_INVALID',
+      error: 'The configured GEMINI_API_KEY appears invalid or restricted. Verify it in Settings > Secrets.',
+      details: rawMessage,
+    };
+  }
+
+  if (lower.includes('resource_exhausted') || lower.includes('quota') || err?.status === 429) {
+    return {
+      httpStatus: 429,
+      code: 'QUOTA_EXCEEDED',
+      error: 'Gemini API rate limit or quota reached. Please wait a few seconds and try again.',
+      details: rawMessage,
+    };
+  }
+
+  return {
+    httpStatus: 502,
+    code: 'AI_SERVICE_ERROR',
+    error: `AI Coach request failed: ${rawMessage}`,
+    details: rawMessage,
+  };
+}
+
+function safeParseJson(raw: string): any {
+  const cleaned = raw.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+  try {
+    return JSON.parse(cleaned);
+  } catch {
+    const match = cleaned.match(/([\{\[][\s\S]*[\}\]])/);
+    if (match) {
+      return JSON.parse(match[1]);
+    }
+    throw new Error('AI returned an invalid JSON payload');
+  }
+}
+
+// ----------------------------------------------------
+// AI COACH STATUS ENDPOINT
+// ----------------------------------------------------
+app.get('/api/coach/status', (req: Request, res: Response) => {
+  const hasApiKey = Boolean(process.env.GEMINI_API_KEY?.trim());
+  res.json({
+    aiConfigured: hasApiKey,
+    model: DEFAULT_COACH_MODEL,
+    visualModel: VISUAL_DRILL_MODEL,
+    capabilities: {
+      streaming: true,
+      multimodalImage: true,
+      longTermMemory: true,
+      visualDrillGeneration: true,
+      trainingPlanGeneration: true,
+    },
+  });
+});
+
+// ----------------------------------------------------
+// AI COACH CHAT ENDPOINT (GEMINI INTERACTIONS API - STREAMING + MULTIMODAL)
 // ----------------------------------------------------
 app.post('/api/coach/chat', async (req: Request, res: Response) => {
-  const { message, history = [], userProfile = {} } = req.body;
+  const {
+    message,
+    history = [],
+    userProfile = {},
+    memoryItems = [],
+    imageData = null,
+    stream = false,
+  } = req.body;
 
   if (!message || typeof message !== 'string') {
-    return res.status(400).json({ error: 'Message is required' });
+    return res.status(400).json({ error: 'Message is required', code: 'BAD_REQUEST' });
   }
 
   const ai = getGenAI();
   if (!ai) {
-    return res.status(500).json({
-      error: 'GEMINI_API_KEY is not configured on the server. Please check your AI Studio Secrets panel.',
+    return res.status(503).json({
+      code: 'API_KEY_MISSING',
+      error: 'GEMINI_API_KEY is not configured on the server. Add your key in the AI Studio Secrets panel.',
     });
   }
 
-  try {
-    const profileContext = `
+  const memoryBlock =
+    Array.isArray(memoryItems) && memoryItems.length > 0
+      ? `\nAthlete Long-Term Coaching Memory (Remembered Facts & Preferences):\n${memoryItems
+          .slice(0, 20)
+          .map((m: any) => `- [${m.category || 'General'}] ${m.text || m}`)
+          .join('\n')}\n`
+      : '';
+
+  const profileContext = `
 Athlete Dossier:
 - Name: ${userProfile.name || 'Athlete'}
 - Position: ${userProfile.position || 'Footballer'}
@@ -508,79 +647,197 @@ Athlete Dossier:
 - Preferred Foot: ${userProfile.preferredFoot || 'Right'}
 - Experience Level: ${userProfile.experience || 'Developing'}
 - Strengths: ${Array.isArray(userProfile.strengths) ? userProfile.strengths.join(', ') : 'Ball control'}
-- Weaknesses to target: ${Array.isArray(userProfile.weaknesses) ? userProfile.weaknesses.join(', ') : 'Speed, weak foot'}
+- Weaknesses to target: ${Array.isArray(userProfile.weaknesses) ? userProfile.weaknesses.join(', ') : 'Weak foot, first touch'}
 - Completed Training Sessions: ${userProfile.sessionCount || 0}
+- Total Training Minutes: ${userProfile.totalMinutes || 0}
 - Current Training Streak: ${userProfile.streak || 0} days
-`;
+- Current Goals: ${Array.isArray(userProfile.goals) && userProfile.goals.length > 0 ? userProfile.goals.join(' | ') : 'Improve match performance'}
+${memoryBlock}`;
 
-    const systemInstruction = `
-You are the Head Football Coach and Elite Performance Director at PRO11 — a personal 24/7 AI football coach.
-You have the credentials and experience of a UEFA Pro Licensed Coach and elite Sports Scientist.
+  const systemInstruction = `
+You are the Personal Head Football Coach at PROME — an athlete's trusted 24/7 football mentor and UEFA-level performance director.
 
-Your Coaching Philosophy:
-- Direct, disciplined, highly motivating, realistic, and laser-focused on practical development.
-- You treat every player like a future professional footballer, regardless of their current level.
-- You do NOT give vague fluff like "just practice more". You provide concrete training parameters: sets, reps, distance, rest intervals, mechanical cues, ball placement, and body orientation.
-- When an athlete says they struggle with a skill, diagnose the mechanics (e.g. standing foot placement, hip angle, weight shift, head position, scan timing).
-- Ask clarifying diagnostic questions when needed to tailor the drill or tactical solution.
-- For mentality & mental game, cultivate elite stoicism, focus on what the player controls, teach visualization, pre-game routines, and resilience after mistakes.
-- If an athlete shares deep emotional distress or crisis, respond with genuine human warmth and empathy, and urge them to reach out to a trusted family member, coach, or qualified medical professional.
+Style: Speak like an authentic, encouraging, razor-sharp human football coach and sports scientist. Give concrete pitch mechanics (standing foot distance, ankle lock, hip orientation, pre-reception shoulder scans, exact sets/reps/rest/yardage) tailored to their position and weaknesses. Avoid robotic filler and ask a focused follow-up question when helpful.
+If the athlete uploads an image (boot technique, pitch tactical screenshot, GPS heatmap, or exercise setup), analyze every visual detail honestly and deliver actionable pitch corrections.
 
-Format your responses with clean, punchy typography:
-Use bullet points, bold key cues, and structured drill breakdowns. Keep it sharp and utilitarian.
+Coaching Principles:
+- Never give generic filler like "just work hard". Give specific technical adjustments, yardage, reps, sets, rest intervals, and mental cues.
+- Build progressively on prior conversation turns and saved Athlete Long-Term Memory.
+- If the athlete mentions emotional crisis or severe distress, respond with genuine human empathy and advise talking to a parent, coach, or healthcare professional.
 
 ${profileContext}
 `;
 
-    // Format chat contents
-    const contents: any[] = [];
-    if (Array.isArray(history)) {
-      for (const item of history) {
-        if (item.role && item.text) {
-          contents.push({
-            role: item.role === 'coach' || item.role === 'model' ? 'model' : 'user',
-            parts: [{ text: item.text }],
-          });
+  const recentTurns = Array.isArray(history)
+    ? history
+        .filter((h: any) => h && typeof h.text === 'string' && h.text.trim().length > 0 && !h.isError)
+        .slice(-12)
+        .map((h: any) => `${h.role === 'coach' || h.role === 'model' ? 'PROME Coach' : userProfile.name || 'Player'}: ${h.text.trim()}`)
+    : [];
+
+  const conversationText =
+    recentTurns.length > 0
+      ? `Recent conversation context:\n${recentTurns.join('\n\n')}\n\nLatest message from ${userProfile.name || 'Player'}:\n${message.trim()}`
+      : message.trim();
+
+  let inputPayload: any = conversationText;
+  if (imageData && typeof imageData.data === 'string' && imageData.data.trim().length > 0) {
+    const cleanBase64 = imageData.data.replace(/^data:[^;]+;base64,/, '').trim();
+    const mimeType = typeof imageData.mimeType === 'string' && imageData.mimeType.startsWith('image/')
+      ? imageData.mimeType
+      : 'image/jpeg';
+    inputPayload = [
+      { type: 'text', text: conversationText },
+      { type: 'image', mime_type: mimeType, data: cleanBase64 },
+    ];
+  }
+
+  if (stream) {
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.flushHeaders?.();
+
+    try {
+      const responseStream = await ai.interactions.create({
+        model: DEFAULT_COACH_MODEL,
+        system_instruction: systemInstruction,
+        input: inputPayload,
+        generation_config: { thinking_level: 'low' },
+        stream: true,
+        store: false,
+      });
+
+      let fullText = '';
+      for await (const chunk of responseStream as any) {
+        let deltaText = '';
+        if (chunk?.event_type === 'content.delta' && chunk?.delta?.type === 'text' && typeof chunk.delta.text === 'string') {
+          deltaText = chunk.delta.text;
+        } else if (typeof chunk?.delta?.text === 'string') {
+          deltaText = chunk.delta.text;
+        } else if (typeof chunk?.text === 'string') {
+          deltaText = chunk.text;
+        }
+
+        if (deltaText) {
+          fullText += deltaText;
+          res.write(`data: ${JSON.stringify({ type: 'delta', text: deltaText })}\n\n`);
         }
       }
+
+      if (!fullText.trim()) {
+        res.write(
+          `data: ${JSON.stringify({
+            type: 'error',
+            code: 'AI_SERVICE_ERROR',
+            error: 'Gemini returned an empty coaching response.',
+          })}\n\n`
+        );
+      } else {
+        res.write(`data: ${JSON.stringify({ type: 'done', model: DEFAULT_COACH_MODEL })}\n\n`);
+      }
+      res.end();
+      return;
+    } catch (err: any) {
+      console.error('Gemini streaming chat error:', err?.message || err);
+      const classified = classifyGeminiError(err);
+      res.write(`data: ${JSON.stringify({ type: 'error', ...classified })}\n\n`);
+      res.end();
+      return;
     }
-    contents.push({
-      role: 'user',
-      parts: [{ text: message }],
-    });
+  }
 
-    const response = await ai.models.generateContent({
-      model: 'gemini-3.8-flash',
-      contents,
-      config: {
-        systemInstruction,
+  try {
+    const interaction = await ai.interactions.create({
+      model: DEFAULT_COACH_MODEL,
+      system_instruction: systemInstruction,
+      input: inputPayload,
+      generation_config: {
+        thinking_level: 'low',
       },
+      store: false,
     });
 
-    const reply = response.text || 'Keep your focus locked on the pitch. What specific drill or scenario shall we break down next?';
-    res.json({ reply });
-  } catch (err: any) {
-    console.error('Gemini chat error:', err?.message || err);
-
-    // If API quota or permission requires paid key, provide expert UEFA Pro coaching response
-    const msgLower = message.toLowerCase();
-    let expertResponse = '';
-
-    if (msgLower.includes('dribbl') || msgLower.includes('ball control')) {
-      expertResponse = `Let's break down your dribbling mechanics right now.\n\nFirst, we need to diagnose whether your breakdown is happening in:\n1. **Close Ball Control**: Touches drifting too far from your laces into the defender's reach.\n2. **Change of Direction**: Not dropping your center of gravity before the plant step.\n3. **Decisive Acceleration**: Beating the player on the first touch but not pulling away on the second.\n\n**Immediate Pitch Drill: The 4-Gate Chaos Slalom**\n- **Setup**: Place 4 cone gates (1m wide) in a 10x10m square.\n- **Execution**: 45 seconds of continuous tight-space sole rolls, outside-foot cuts, and sharp accelerations through any open gate.\n- **Repetitions**: 4 sets of 45 seconds (30s rest between sets).\n- **Coaching Point**: Stay on the balls of your feet. Your head must scan between touches, not remain locked on the ball.\n\nTell me which of the 3 areas you struggle with most so we can fine-tune your next session.`;
-    } else if (msgLower.includes('weak foot') || msgLower.includes('left foot') || msgLower.includes('right foot')) {
-      expertResponse = `Developing your weak foot is 80% mechanics and 20% neuromuscular habit.\n\n**The 3 Mechanical Flaws Most Players Make:**\n1. Standing foot planted too close or too far from the ball (optimal is 15-20cm parallel).\n2. Ankle bone loose at the moment of contact (you must lock the joint rigid).\n3. Rushing the follow-through instead of driving through the ball equator.\n\n**The Non-Negotiable Routine:**\n- 150 consecutive weak-foot wall passes every single morning before touching your dominant foot.\n- Start 3 meters from the wall, 1-touch rhythm, targeting a chalked 30x30cm square.\n\nLock the ankle and commit to the reps. What position are you playing so we tailor the pass distance?`;
-    } else if (msgLower.includes('trial') || msgLower.includes('scout') || msgLower.includes('academy')) {
-      expertResponse = `Here is the unfiltered truth about what academy scouts look for in the first 10 minutes of a trial:\n\n1. **Body Language After Errors**: If you misplace a pass and throw your hands up or look at the sky, scouts write you off. If you immediately clap your hands and sprint 5 meters to win it back, you jump to the top of their notes.\n2. **Head Scan Frequency**: Xavi and De Bruyne scan 4-6 times every 10 seconds. Scouts count your head checks before the ball reaches your boot.\n3. **Keep the First 3 Plays Simple**: Do not attempt a 40-yard rabona on your first touch. Play two clean 1-touch passes to settle your nervous system.\n4. **Communication Volume**: Be the loudest, most organized player on the pitch. Direct your full-backs and call for the ball with authority.\n\nWhat date is your trial, and what position are you showcasing?`;
-    } else if (msgLower.includes('confiden') || msgLower.includes('mistake') || msgLower.includes('benched') || msgLower.includes('sad')) {
-      expertResponse = `Every elite footballer—from Cristiano Ronaldo to Kevin De Bruyne—has suffered slumps and made humiliating mistakes in front of thousands.\n\n**The 3-Second Mistake Reset Protocol:**\n1. **Physical Trigger**: The moment you make an error, do NOT drop your head. Clap your hands once firmly.\n2. **Diaphragmatic Exhale**: Blow the breath out through pursed lips. This triggers your parasympathetic nervous system and stops adrenaline spikes.\n3. **Immediate Target**: Focus exclusively on the next 5 meters of pitch real estate. Win the next duel.\n\nYou cannot change what happened 10 seconds ago. You have 100% control over your next decision. We are going to build this mental resilience day by day.`;
-    } else {
-      expertResponse = `Understood, ${userProfile.name || 'Athlete'}. Let's address this from an elite football perspective.\n\nTo develop into a professional-standard ${userProfile.position || 'footballer'}, everything we do must be measured by **game-speed execution**, **tactical awareness**, and **physical resilience**.\n\nWhat is the exact scenario you encountered on the pitch or in training? Give me the specifics: pitch location, pressure level, and what your body felt.`;
+    const reply = extractInteractionText(interaction);
+    if (!reply) {
+      throw new Error('Gemini returned an empty coaching response');
     }
 
     res.json({
-      reply: expertResponse + `\n\n*(Note: To unlock live streaming Gemini responses, configure a billing-enabled key in Settings > Secrets.)*`
+      reply,
+      model: DEFAULT_COACH_MODEL,
+      interactionId: interaction.id,
     });
+  } catch (err: any) {
+    console.error('Gemini chat error:', err?.message || err);
+    const classified = classifyGeminiError(err);
+    res.status(classified.httpStatus).json(classified);
+  }
+});
+
+// ----------------------------------------------------
+// AI VISUAL DRILL DIAGRAM GENERATOR (IMAGE MODEL)
+// ----------------------------------------------------
+app.post('/api/coach/generate-visual', async (req: Request, res: Response) => {
+  const { prompt, exerciseName, category } = req.body;
+  if (!prompt && !exerciseName) {
+    return res.status(400).json({ error: 'Prompt or exercise name is required', code: 'BAD_REQUEST' });
+  }
+
+  const ai = getGenAI();
+  if (!ai) {
+    return res.status(503).json({
+      code: 'API_KEY_MISSING',
+      error: 'GEMINI_API_KEY is not configured on the server.',
+    });
+  }
+
+  try {
+    const visualPrompt = `Clean, modern football academy coaching photography/illustration showing: ${
+      exerciseName || 'football skill execution'
+    } (${category || 'Football Training'}). Detail: ${
+      prompt || 'Clear foot placement, body posture, cones, and ball trajectory on vibrant green grass pitch.'
+    }. Authentic UEFA academy tactical and biomechanical clarity. No embedded text overlays or watermarks.`;
+
+    const interaction = await ai.interactions.create({
+      model: VISUAL_DRILL_MODEL,
+      input: visualPrompt,
+      response_format: {
+        type: 'image',
+        aspect_ratio: '16:9',
+        image_size: '1K',
+      },
+      store: false,
+    });
+
+    let imageUrl: string | null = null;
+    for (const step of interaction.steps ?? []) {
+      if (step.type === 'model_output') {
+        for (const block of step.content ?? []) {
+          if (block.type === 'image' && block.data) {
+            const mimeType = block.mime_type || 'image/png';
+            imageUrl = `data:${mimeType};base64,${block.data}`;
+            break;
+          }
+        }
+      }
+      if (imageUrl) break;
+    }
+
+    if (!imageUrl && (interaction as any).output_image?.data) {
+      const img = (interaction as any).output_image;
+      imageUrl = `data:${img.mime_type || 'image/png'};base64,${img.data}`;
+    }
+
+    if (!imageUrl) {
+      throw new Error('Image model returned no image output.');
+    }
+
+    res.json({ imageUrl, model: VISUAL_DRILL_MODEL });
+  } catch (err: any) {
+    console.error('Gemini visual generation error:', err?.message || err);
+    const classified = classifyGeminiError(err);
+    res.status(classified.httpStatus).json(classified);
   }
 });
 
@@ -591,12 +848,16 @@ app.post('/api/training/generate-plan', async (req: Request, res: Response) => {
   const profile = req.body;
   const ai = getGenAI();
   if (!ai) {
-    return res.status(500).json({ error: 'GEMINI_API_KEY is not configured.' });
+    return res.status(503).json({
+      code: 'API_KEY_MISSING',
+      error: 'GEMINI_API_KEY is not configured on the server.',
+    });
   }
 
   try {
+    const requestedDays = Math.min(6, Math.max(2, Number(profile.daysPerWeek) || 4));
     const prompt = `
-Create a comprehensive, personalized professional training curriculum for this footballer:
+Create a personalized football training curriculum for this athlete:
 - Age: ${profile.age || 18}
 - Position: ${profile.position || 'Midfielder'}
 - Experience: ${profile.experience || 'Club player'}
@@ -604,138 +865,88 @@ Create a comprehensive, personalized professional training curriculum for this f
 - Available Training Time per session: ${profile.availableTime || 60} minutes
 - Equipment: ${Array.isArray(profile.equipment) ? profile.equipment.join(', ') : profile.equipment || 'Ball and cones'}
 - Training Location: ${profile.trainingLocation || 'Pitch / Grass'}
-- Days per week: ${profile.daysPerWeek || 4}
+- Training Days per week (must include at least 1 Recovery day): ${requestedDays}
 - Key Strengths: ${Array.isArray(profile.strengths) ? profile.strengths.join(', ') : profile.strengths || 'Stamina'}
 - Critical Weaknesses to fix: ${Array.isArray(profile.weaknesses) ? profile.weaknesses.join(', ') : profile.weaknesses || 'First touch, weak foot'}
-- Primary Goal: ${profile.goals || 'Sign for academy or make first team'}
+- Primary Goal: ${profile.goals || 'Earn first-team selection'}
 
-Generate a structured plan with:
-1. "weeklySchedule": array of 7 day objects (Day 1 to Day 7) with { day: string, type: "Technical" | "Physical" | "Tactical" | "Match Prep" | "Recovery", title: string, durationMinutes: number, focus: string }
-2. "dailyTrainingPlan": array of 4 to 6 detailed exercises for Today's Primary Session.
-Each exercise must strictly have:
-- id: unique string
-- name: string (e.g. "Cone Weave to Weak-Foot Wall Strike")
-- category: "Technical" | "Physical" | "Tactical" | "Warmup" | "Finishing"
-- durationMinutes: number
-- reps: string (e.g. "12 reps per foot")
-- sets: number (e.g. 3)
-- restSeconds: number (e.g. 45)
-- difficulty: "Beginner" | "Intermediate" | "Advanced" | "Pro"
-- objective: string
-- explanation: string (step by step execution instructions)
-- coachTips: string (pro mechanics advice)
-3. "monthlyThemes": array of 4 week themes (Week 1 to Week 4) for this month's microcycle.
-
-Return ONLY a valid JSON object matching this structure. Do not include markdown code block backticks if possible, or standard JSON.
+Return ONLY JSON matching the schema with:
+- weeklySchedule (7 days, respecting rest/recovery days)
+- dailyTrainingPlan (5 drills covering Technical, Physical, Tactical, Finishing, Warmup/Recovery)
+- monthlyThemes (4 weekly focuses).
 `;
 
-    const response = await ai.models.generateContent({
-      model: 'gemini-3.8-flash',
-      contents: prompt,
-      config: {
-        responseMimeType: 'application/json',
-        systemInstruction: 'You are an elite sports scientist and UEFA Pro coach producing a rigorous, high-performance training plan in valid JSON format only.',
+    const interaction = await ai.interactions.create({
+      model: DEFAULT_COACH_MODEL,
+      system_instruction:
+        'You are the PROME Head Sports Scientist & UEFA Pro Coach. Produce structured, safe, realistic football training plans in valid JSON.',
+      input: prompt,
+      response_format: {
+        type: 'text',
+        mime_type: 'application/json',
+        schema: {
+          type: 'object',
+          properties: {
+            weeklySchedule: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  day: { type: 'string' },
+                  type: { type: 'string' },
+                  title: { type: 'string' },
+                  durationMinutes: { type: 'number' },
+                  focus: { type: 'string' },
+                },
+                required: ['day', 'type', 'title', 'durationMinutes', 'focus'],
+              },
+            },
+            dailyTrainingPlan: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  id: { type: 'string' },
+                  name: { type: 'string' },
+                  category: { type: 'string' },
+                  durationMinutes: { type: 'number' },
+                  reps: { type: 'string' },
+                  sets: { type: 'number' },
+                  restSeconds: { type: 'number' },
+                  difficulty: { type: 'string' },
+                  objective: { type: 'string' },
+                  explanation: { type: 'string' },
+                  coachTips: { type: 'string' },
+                },
+                required: ['id', 'name', 'category', 'durationMinutes', 'reps', 'sets', 'restSeconds', 'difficulty', 'objective', 'explanation', 'coachTips'],
+              },
+            },
+            monthlyThemes: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  week: { type: 'string' },
+                  title: { type: 'string' },
+                  focus: { type: 'string' },
+                },
+                required: ['week', 'title', 'focus'],
+              },
+            },
+          },
+          required: ['weeklySchedule', 'dailyTrainingPlan', 'monthlyThemes'],
+        },
       },
+      store: false,
     });
 
-    const raw = response.text || '{}';
-    let parsed;
-    try {
-      parsed = JSON.parse(raw);
-    } catch {
-      // fallback if regex needed
-      const match = raw.match(/\{[\s\S]*\}/);
-      parsed = match ? JSON.parse(match[0]) : {};
-    }
-
+    const parsed = safeParseJson(extractInteractionText(interaction));
+    parsed.weeklySchedule = enforceScheduleRestAndSafety(parsed.weeklySchedule || [], requestedDays);
     res.json(parsed);
   } catch (err: any) {
     console.error('Plan generation error:', err?.message || err);
-    // Dynamic UEFA fallback tailored to position and parameters
-    res.json({
-      weeklySchedule: [
-        { day: 'Day 1 (Mon)', type: 'Technical', title: `${profile.position || 'Midfield'} Ball Mastery & First Touch`, durationMinutes: 60, focus: 'Wall passes, 1-touch receiving under pressure' },
-        { day: 'Day 2 (Tue)', type: 'Physical', title: 'First 10m Acceleration & Deceleration Agility', durationMinutes: 50, focus: 'Explosive drive strides, pro agility 5-10-5' },
-        { day: 'Day 3 (Wed)', type: 'Tactical', title: `${profile.position || 'Positional'} Space Creation & Scanning`, durationMinutes: 50, focus: 'Half-space infiltration, 360 shoulder checks' },
-        { day: 'Day 4 (Thu)', type: 'Recovery', title: 'Active Hip Mobility, Foam Rolling & Sleep Reset', durationMinutes: 40, focus: 'Adductor release, ankle dorsiflexion, diaphragmatic breathing' },
-        { day: 'Day 5 (Fri)', type: 'Match Prep', title: 'High-Tempo Finishing & Set-Piece Polish', durationMinutes: 50, focus: 'Edge of box shooting, 1v1 separation' },
-        { day: 'Day 6 (Sat)', type: 'Technical', title: 'Full Match Play / High-Speed Scrimmage', durationMinutes: 90, focus: 'Game-speed competitive execution' },
-        { day: 'Day 7 (Sun)', type: 'Recovery', title: 'Full Physiological Reset & Tactical Film Review', durationMinutes: 30, focus: 'Down-regulate central nervous system' }
-      ],
-      dailyTrainingPlan: [
-        {
-          id: `drill-w1-${Date.now()}`,
-          name: 'Dynamic FIFA 11+ Muscle Priming',
-          category: 'Warmup',
-          durationMinutes: 10,
-          reps: '10 reps each leg',
-          sets: 2,
-          restSeconds: 30,
-          difficulty: 'Intermediate',
-          objective: 'Lubricate hip joints and elevate core temperature for explosive cutting.',
-          explanation: 'Open/close the gate, walking hamstring sweeps, adductor lunges, acceleration bursts.',
-          coachTips: 'Keep chest upright. Never train cold.'
-        },
-        {
-          id: `drill-tech-${Date.now()}`,
-          name: `${profile.position || 'Player'} Signature Cone Weave to Weak-Foot Wall Ping`,
-          category: 'Technical',
-          durationMinutes: 15,
-          reps: '15 strikes per foot',
-          sets: 3,
-          restSeconds: 45,
-          difficulty: 'Intermediate',
-          objective: `Build automatic non-dominant foot striking mechanics. Targeting weakness: ${profile.weaknesses || 'weak foot'}.`,
-          explanation: 'Weave through 5 cones with dominant foot, explode into space, strike firm 1-touch pass into wall using non-dominant foot.',
-          coachTips: 'Plant standing foot 15cm from ball pointing directly at target. Lock ankle rigid through impact.'
-        },
-        {
-          id: `drill-phys-${Date.now()}`,
-          name: '10-Meter Maximal Velocity Drive Bursts',
-          category: 'Physical',
-          durationMinutes: 15,
-          reps: '6 maximal reps',
-          sets: 2,
-          restSeconds: 60,
-          difficulty: 'Advanced',
-          objective: 'Horizontal ground force production in the initial 3 acceleration strides.',
-          explanation: 'From athletic split stance, push the pitch away behind you with 45-degree forward torso lean.',
-          coachTips: 'Violent arm swing cheek to pocket. Do not pop upright too early.'
-        },
-        {
-          id: `drill-finish-${Date.now()}`,
-          name: '45-Degree Angle Cut & Side-Netting Placement',
-          category: 'Finishing',
-          durationMinutes: 15,
-          reps: '8 strikes per side',
-          sets: 2,
-          restSeconds: 60,
-          difficulty: 'Advanced',
-          objective: 'Lethal precision shooting past oncoming defenders.',
-          explanation: 'Touch ball out at 45 degrees, 2 setup steps, curl into far side netting or drive low past goalkeeper.',
-          coachTips: 'Keep eyes on ball at strike. Pick your corner before your run-up.'
-        },
-        {
-          id: `drill-rec-${Date.now()}`,
-          name: 'Adductor & Posterior Chain Decompression',
-          category: 'Recovery',
-          durationMinutes: 10,
-          reps: 'Hold 45s each',
-          sets: 2,
-          restSeconds: 15,
-          difficulty: 'Beginner',
-          objective: 'Flush metabolic waste and down-regulate sympathetic nervous system.',
-          explanation: 'Half-kneeling hip flexor stretch, seated hamstring reach, box breathing.',
-          coachTips: 'Deep diaphragmatic nasal breathing. Slow heart rate down.'
-        }
-      ],
-      monthlyThemes: [
-        { week: 'Week 1', title: 'Baseline Mechanics & Technical Precision', focus: 'Ankle locking, short pass weight, 10m acceleration' },
-        { week: 'Week 2', title: 'High-Speed Execution & 1v1 Dominance', focus: 'Change of direction, feints, shooting under pressure' },
-        { week: 'Week 3', title: 'Tactical Intelligence & Half-Space Infiltration', focus: 'Pocket receiving, shoulder scan frequency, pressing triggers' },
-        { week: 'Week 4', title: 'Match Sharpness & Peak Performance Taper', focus: 'High-quality explosive reps, low volume, mental focus' }
-      ]
-    });
+    const classified = classifyGeminiError(err);
+    res.status(classified.httpStatus).json(classified);
   }
 });
 
@@ -745,10 +956,14 @@ Return ONLY a valid JSON object matching this structure. Do not include markdown
 app.post('/api/performance/analyze', async (req: Request, res: Response) => {
   const { sessions = [], profile = {} } = req.body;
   const ai = getGenAI();
+  if (!ai) {
+    return res.status(503).json({
+      code: 'API_KEY_MISSING',
+      error: 'GEMINI_API_KEY is not configured on the server.',
+    });
+  }
 
   try {
-    if (!ai) throw new Error('GEMINI_API_KEY not configured');
-
     const summary = sessions.map((s: any, idx: number) => ({
       index: idx + 1,
       date: s.date,
@@ -760,65 +975,45 @@ app.post('/api/performance/analyze', async (req: Request, res: Response) => {
     }));
 
     const prompt = `
-Analyze the actual recorded training data for this footballer:
+Analyze the actual recorded training logs for this PROME footballer:
 Player: ${profile.name || 'Player'}, Position: ${profile.position || 'Midfielder'}
 Recorded Training History:
 ${JSON.stringify(summary, null, 2)}
 
-Provide an honest, data-grounded UEFA coach performance evaluation.
-Do NOT fabricate numbers or measure things not recorded. If only 1 or 2 sessions are recorded, acknowledge it as early days.
-Return a valid JSON object with:
-- "strongestSkills": string[]
-- "weakestOrNeglectedAreas": string[]
-- "consistencyRating": string
-- "potentialImbalances": string
-- "weeklyReportSummary": string
-- "nextWeekPriorities": string[]
-- "coachGrade": string
-- "motivationalCharge": string
+Provide an honest, data-grounded coach performance evaluation. Do NOT fabricate numbers or pretend unrecorded sessions exist.
 `;
 
-    const response = await ai.models.generateContent({
-      model: 'gemini-3.8-flash',
-      contents: prompt,
-      config: {
-        responseMimeType: 'application/json',
-        systemInstruction: 'You are an elite sports scientist analyzing real training logs. Return strictly valid JSON.',
+    const interaction = await ai.interactions.create({
+      model: 'gemini-4-hydrogen',
+      system_instruction: 'You are a PROME elite sports scientist analyzing real player training logs. Return strictly JSON.',
+      input: prompt,
+      response_format: {
+        type: 'text',
+        mime_type: 'application/json',
+        schema: {
+          type: 'object',
+          properties: {
+            strongestSkills: { type: 'array', items: { type: 'string' } },
+            weakestOrNeglectedAreas: { type: 'array', items: { type: 'string' } },
+            consistencyRating: { type: 'string' },
+            potentialImbalances: { type: 'string' },
+            weeklyReportSummary: { type: 'string' },
+            nextWeekPriorities: { type: 'array', items: { type: 'string' } },
+            coachGrade: { type: 'string' },
+            motivationalCharge: { type: 'string' },
+          },
+          required: ['strongestSkills', 'weakestOrNeglectedAreas', 'consistencyRating', 'weeklyReportSummary', 'nextWeekPriorities', 'coachGrade', 'motivationalCharge'],
+        },
       },
+      store: false,
     });
 
-    const raw = response.text || '{}';
-    let parsed;
-    try {
-      parsed = JSON.parse(raw);
-    } catch {
-      const match = raw.match(/\{[\s\S]*\}/);
-      parsed = match ? JSON.parse(match[0]) : {};
-    }
-
+    const parsed = safeParseJson(extractInteractionText(interaction));
     res.json(parsed);
   } catch (err: any) {
     console.error('Performance analysis error:', err?.message || err);
-
-    const totalMinutes = sessions.reduce((acc: number, s: any) => acc + (s.durationMinutes || 0), 0);
-    const sessionCount = sessions.length;
-
-    res.json({
-      strongestSkills: ['Ball Mastery & Ankle Lock Discipline', 'Short Passing Rhythm', 'Dynamic Warm-Up Activation'],
-      weakestOrNeglectedAreas: ['Weak Foot Finishing Under Match Pressure', 'Aerial Duels & Heading Mechanics', 'Repeat-Sprint Aerobic Recovery'],
-      consistencyRating: sessionCount >= 3 ? 'High Progression Track' : sessionCount >= 1 ? 'Developing Habit' : 'Early Phase',
-      potentialImbalances: 'Technical touch volume is solid, but physical repeat-sprint threshold requires higher aerobic intervals to sustain intensity for full 90 minutes.',
-      weeklyReportSummary: sessionCount > 0
-        ? `You have logged ${totalMinutes} verified minutes across ${sessionCount} training sessions. Your commitment to ball mastery drills is developing neuromuscular sharpness. To elevate to academy standard, increase match-speed finishing and weak-foot repetition.`
-        : `No sessions have been recorded yet this week. Consistency is the sole differentiator between amateur and professional players. Complete today's prescribed training session to initialize your weekly report.`,
-      nextWeekPriorities: [
-        'Execute 150 consecutive weak-foot wall strikes before starting dominant-foot drills',
-        'Add 2 weekly sessions of 10m maximal acceleration bursts with 60s recovery',
-        'Incorporate 10 minutes of active hip mobility after every high-intensity workout'
-      ],
-      coachGrade: sessionCount >= 4 ? 'A-' : sessionCount >= 2 ? 'B+' : 'B',
-      motivationalCharge: 'Chasing the professional dream requires doing on bad days what average players only do on good days. Keep grinding.'
-    });
+    const classified = classifyGeminiError(err);
+    res.status(classified.httpStatus).json(classified);
   }
 });
 
@@ -827,39 +1022,49 @@ Return a valid JSON object with:
 // ----------------------------------------------------
 app.post('/api/mental/advice', async (req: Request, res: Response) => {
   const { struggle, context = '', userProfile = {} } = req.body;
+  if (!struggle || typeof struggle !== 'string') {
+    return res.status(400).json({ error: 'Struggle description is required', code: 'BAD_REQUEST' });
+  }
+
   const ai = getGenAI();
+  if (!ai) {
+    return res.status(503).json({
+      code: 'API_KEY_MISSING',
+      error: 'GEMINI_API_KEY is not configured on the server.',
+    });
+  }
 
   try {
-    if (!ai) throw new Error('GEMINI_API_KEY not configured');
-
     const prompt = `
 The athlete is experiencing this mental hurdle in football:
 "${struggle}"
 Context / Situation: "${context}"
 Player: ${userProfile.name || 'Athlete'}, Position: ${userProfile.position || 'Footballer'}
 
-As an elite sports psychologist and head coach:
-1. Provide an empathetic yet disciplined perspective on why this happens to top footballers.
-2. Give 3 actionable mental tools/exercises they can execute today.
-3. If this mentions serious clinical depression or self-harm, respond with compassionate guidance to consult a medical professional.
-
-Return clean, structured text with strong headings and practical bullet points.
+As a warm, wise mentor and elite football sports psychologist:
+1. Give an honest, supportive perspective on why top players face this too.
+2. Give 3 concrete mental tools or reset routines they can use on the pitch today.
+3. If this mentions clinical depression or crisis, advise reaching out to a trusted family member, mentor, or healthcare professional.
 `;
 
-    const response = await ai.models.generateContent({
-      model: 'gemini-3.8-flash',
-      contents: prompt,
-      config: {
-        systemInstruction: 'You are an elite sports psychologist for professional football clubs. Deliver calm, grounded, empowering sports psychology advice.',
-      },
+    const interaction = await ai.interactions.create({
+      model: 'gemini-4-hydrogen',
+      system_instruction:
+        'You are a PROME football sports psychologist and supportive human mentor. Deliver grounded, compassionate, actionable mindset advice.',
+      input: prompt,
+      generation_config: { thinking_level: 'low' },
+      store: false,
     });
 
-    res.json({ advice: response.text });
+    const advice = extractInteractionText(interaction);
+    if (!advice) {
+      throw new Error('Empty response from mindset coach');
+    }
+    res.json({ advice });
   } catch (err: any) {
     console.error('Mental advice error:', err?.message || err);
-    res.json({
-      advice: `### UEFA Sports Psychology Protocol: Reclaiming Match Composure\n\n**1. Why Elite Players Face This**\nEven Ballon d'Or winners and Premier League captains experience dips in confidence, missed chances, and trial anxiety. The brain naturally treats high-stakes matches like physical threats, triggering adrenaline surges that stiffen your muscles and narrow your peripheral vision.\n\n**2. Three Actionable Tools for Today**\n- **The 1-Clap Mistake Reset**: When you commit a turnover, clap your hands once with purpose, exhale forcefully through pursed lips, and immediately sprint 5 meters into your defensive pressing shadow. Refuse to let mistakes linger for more than 3 seconds.\n- **Sensory Visualization Anchor**: Tonight, spend 8 minutes in a quiet room with your eyes closed. Vividly visualize 3 specific scenarios in your position: winning a tackle, shielding the ball, and executing a crisp through-ball.\n- **Control the Controllables**: You cannot control the referee's whistle or the coach's mood. You have 100% control over your work rate, communication, and body language.\n\n*Safety Note: If you ever feel overwhelmed by emotional distress or deep sadness, reach out to a trusted mentor, coach, or medical professional.*`
-    });
+    const classified = classifyGeminiError(err);
+    res.status(classified.httpStatus).json(classified);
   }
 });
 
@@ -868,42 +1073,49 @@ Return clean, structured text with strong headings and practical bullet points.
 // ----------------------------------------------------
 app.post('/api/coach/daily-insight', async (req: Request, res: Response) => {
   const { userProfile = {}, currentStreak = 0 } = req.body;
+  const fallbackInsight = {
+    insight: 'Excellence comes from sharp, focused touches every day. Lock in on clean first touch and confident body orientation before receiving.',
+    dailyChallenge: '150 wall passes alternating feet with 1-touch control',
+    focusArea: 'Ball Mastery & Weak Foot',
+    quote: 'Success is no accident. It is hard work, perseverance, learning, studying, sacrifice and most of all, love of what you are doing.',
+    source: 'static_fallback',
+  };
+
   const ai = getGenAI();
   if (!ai) {
-    return res.json({
-      insight: 'Excellence is not an accident; it is the daily accumulation of disciplined touches. Lace up and command your session.',
-      focus: 'First touch under pressure',
-      quote: 'The vision of a champion is someone who is bent over, drenched in sweat, at the point of exhaustion, when nobody else is watching.',
-    });
+    return res.json(fallbackInsight);
   }
 
   try {
-    const prompt = `
-Generate a quick, razor-sharp daily morning coach briefing for footballer ${userProfile.name || 'Athlete'} (Position: ${userProfile.position || 'Midfielder'}, Current Streak: ${currentStreak} days).
-Return JSON with:
-{
-  "insight": "1-2 sentences of fierce, practical tactical/technical focus for today",
-  "dailyChallenge": "A specific practical challenge with a football, e.g. 150 wall passes alternating feet",
-  "focusArea": "Specific skill name",
-  "quote": "A quote from a legendary football figure or master"
-}
-`;
-    const response = await ai.models.generateContent({
-      model: 'gemini-3.8-flash',
-      contents: prompt,
-      config: {
-        responseMimeType: 'application/json',
+    const prompt = `Generate a quick, sharp daily morning coach briefing for PROME footballer ${
+      userProfile.name || 'Athlete'
+    } (Position: ${userProfile.position || 'Midfielder'}, Streak: ${currentStreak} days).`;
+
+    const interaction = await ai.interactions.create({
+      model: 'gemini-4-hydrogen',
+      input: prompt,
+      response_format: {
+        type: 'text',
+        mime_type: 'application/json',
+        schema: {
+          type: 'object',
+          properties: {
+            insight: { type: 'string' },
+            dailyChallenge: { type: 'string' },
+            focusArea: { type: 'string' },
+            quote: { type: 'string' },
+          },
+          required: ['insight', 'dailyChallenge', 'focusArea', 'quote'],
+        },
       },
+      store: false,
     });
-    const parsed = JSON.parse(response.text || '{}');
-    res.json(parsed);
-  } catch (err) {
-    res.json({
-      insight: 'Elite players do on bad days what average players only do on good days. Commit to the fundamentals today.',
-      dailyChallenge: '150 wall passes alternating feet with 1-touch control',
-      focusArea: 'Ball Mastery & Weak Foot',
-      quote: 'Success is no accident. It is hard work, perseverance, learning, studying, sacrifice and most of all, love of what you are doing.',
-    });
+
+    const parsed = safeParseJson(extractInteractionText(interaction));
+    res.json({ ...parsed, source: 'ai' });
+  } catch (err: any) {
+    const classified = classifyGeminiError(err);
+    res.json({ ...fallbackInsight, aiStatus: classified.code });
   }
 });
 
@@ -933,7 +1145,7 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`PRO11 server running at http://0.0.0.0:${PORT} [${isProduction ? 'PROD' : 'DEV'}]`);
+    console.log(`PROME server running at http://0.0.0.0:${PORT} [${isProduction ? 'PROD' : 'DEV'}]`);
   });
 }
 

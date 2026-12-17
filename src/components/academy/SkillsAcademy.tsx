@@ -53,39 +53,39 @@ export const SkillsAcademy: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="bg-[#121217] border border-[#242430] p-5 lg:p-6 rounded-sm">
+      <div className="bg-theme-card border border-theme p-5 lg:p-6 rounded-sm">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 text-xs font-mono-sport text-zinc-400 mb-1">
-              <span>PRO11 SKILLS ACADEMY</span>
+            <div className="flex items-center gap-2 text-xs font-mono-sport text-theme-muted mb-1">
+              <span>PROME SKILLS ACADEMY</span>
               <span>·</span>
-              <span className="text-[#ccff00] font-bold">
+              <span className="text-accent font-bold">
                 {user.masteredSkills?.length || 0} of {SKILLS_CURRICULUM.length} MASTERED
               </span>
             </div>
-            <h2 className="text-xl lg:text-2xl font-bold text-white font-display">
+            <h2 className="text-xl lg:text-2xl font-bold text-theme-primary font-display">
               Professional Development Curriculum
             </h2>
-            <p className="text-xs text-zinc-300 mt-1 max-w-xl">
+            <p className="text-xs text-theme-secondary mt-1 max-w-xl">
               Master the exact drills, technical mechanics, physical standards, and tactical cues used in elite European academies.
             </p>
           </div>
 
           {/* Search box */}
           <div className="relative w-full md:w-72">
-            <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-3" />
+            <Search className="w-4 h-4 text-theme-muted absolute left-3 top-3" />
             <input
               type="text"
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               placeholder="Search skills, drills, categories..."
-              className="w-full pl-9 pr-3 py-2 bg-[#0a0a0d] border border-[#272735] text-xs text-white rounded-sm focus:border-[#ccff00] focus:outline-hidden"
+              className="w-full pl-9 pr-3 py-2 bg-theme-elevated border border-theme text-xs text-theme-primary rounded-sm focus:border-[var(--accent)] focus:outline-hidden"
             />
           </div>
         </div>
 
         {/* Pillar Filter Tabs */}
-        <div className="flex flex-wrap items-center gap-1.5 mt-5 pt-4 border-t border-[#20202a]">
+        <div className="flex flex-wrap items-center gap-1.5 mt-5 pt-4 border-t border-theme-subtle">
           {(['All', 'Technical', 'Physical', 'Tactical', 'Mental'] as const).map(pillar => {
             const count =
               pillar === 'All'
@@ -97,14 +97,14 @@ export const SkillsAcademy: React.FC = () => {
               <button
                 key={pillar}
                 onClick={() => setSelectedPillar(pillar)}
-                className={`px-3.5 py-1.5 rounded-sm text-xs font-mono-sport transition-colors flex items-center gap-2 ${
+                className={`px-3.5 py-1.5 rounded-sm text-xs font-mono-sport transition-colors flex items-center gap-2 cursor-pointer ${
                   isSelected
-                    ? 'bg-[#ccff00] text-black font-bold'
-                    : 'bg-[#181822] text-zinc-400 hover:text-white border border-[#262634]'
+                    ? 'bg-accent-solid font-bold'
+                    : 'bg-theme-elevated text-theme-muted hover:text-theme-primary border border-theme'
                 }`}
               >
                 <span>{pillar}</span>
-                <span className={`text-[10px] ${isSelected ? 'text-black' : 'text-zinc-500'}`}>
+                <span className={`text-[10px] ${isSelected ? 'text-on-accent opacity-80' : 'text-theme-muted'}`}>
                   ({count})
                 </span>
               </button>
@@ -123,12 +123,12 @@ export const SkillsAcademy: React.FC = () => {
           return (
             <div
               key={lesson.id}
-              className={`bg-[#121217] border rounded-sm transition-all overflow-hidden ${
+              className={`bg-theme-card border rounded-sm transition-all overflow-hidden ${
                 isMastered
-                  ? 'border-emerald-600/60 bg-[#121815]'
+                  ? 'border-emerald-500/50 bg-emerald-500/5'
                   : isExpanded
-                  ? 'border-[#38384a] bg-[#14141c]'
-                  : 'border-[#242432]'
+                  ? 'border-accent'
+                  : 'border-theme'
               }`}
             >
               {/* Card Header */}
@@ -138,30 +138,30 @@ export const SkillsAcademy: React.FC = () => {
               >
                 <div className="flex items-start gap-3">
                   <div
-                    className={`p-2 rounded-sm shrink-0 mt-0.5 ${
+                    className={`p-2 rounded-sm shrink-0 mt-0.5 border ${
                       lesson.pillar === 'Technical'
-                        ? 'bg-amber-950/40 text-amber-400 border border-amber-800'
+                        ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30'
                         : lesson.pillar === 'Physical'
-                        ? 'bg-red-950/40 text-red-400 border border-red-800'
+                        ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/30'
                         : lesson.pillar === 'Tactical'
-                        ? 'bg-blue-950/40 text-blue-400 border border-blue-800'
-                        : 'bg-emerald-950/40 text-emerald-400 border border-emerald-800'
+                        ? 'bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/30'
+                        : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30'
                     }`}
                   >
                     <GraduationCap className="w-4 h-4" />
                   </div>
                   <div>
-                    <div className="flex items-center gap-2 text-[10px] font-mono-sport text-zinc-400 mb-1">
-                      <span className="text-[#ccff00] font-bold uppercase">{lesson.pillar}</span>
+                    <div className="flex items-center gap-2 text-[10px] font-mono-sport text-theme-muted mb-1">
+                      <span className="text-accent font-bold uppercase">{lesson.pillar}</span>
                       <span>·</span>
                       <span>{lesson.category}</span>
                       <span>·</span>
-                      <span className="text-zinc-500">{lesson.difficulty}</span>
+                      <span>{lesson.difficulty}</span>
                     </div>
-                    <h3 className="text-sm lg:text-base font-bold text-white font-display">
+                    <h3 className="text-sm lg:text-base font-bold text-theme-primary font-display">
                       {lesson.title}
                     </h3>
-                    <p className="text-xs text-zinc-400 mt-1">{lesson.objective}</p>
+                    <p className="text-xs text-theme-secondary mt-1">{lesson.objective}</p>
                   </div>
                 </div>
 
@@ -171,13 +171,13 @@ export const SkillsAcademy: React.FC = () => {
                       e.stopPropagation();
                       toggleMasteredSkill(lesson.id);
                     }}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-sm text-xs font-mono-sport transition-colors ${
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-sm text-xs font-mono-sport transition-colors border cursor-pointer ${
                       isMastered
-                        ? 'bg-emerald-950 text-emerald-300 border border-emerald-600'
-                        : 'bg-[#181822] text-zinc-400 hover:text-white border border-[#282836]'
+                        ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/40'
+                        : 'bg-theme-elevated text-theme-muted hover:text-theme-primary border-theme'
                     }`}
                   >
-                    <CheckCircle2 className={`w-3.5 h-3.5 ${isMastered ? 'text-emerald-400' : 'text-zinc-500'}`} />
+                    <CheckCircle2 className={`w-3.5 h-3.5 ${isMastered ? 'text-emerald-500' : 'text-theme-muted'}`} />
                     <span>{isMastered ? 'Mastered' : 'Mark Mastered'}</span>
                   </button>
 
@@ -186,10 +186,10 @@ export const SkillsAcademy: React.FC = () => {
                       e.stopPropagation();
                       toggleBookmark(lesson.id);
                     }}
-                    className={`p-1.5 rounded-sm border ${
+                    className={`p-1.5 rounded-sm border cursor-pointer ${
                       isBookmarked
-                        ? 'border-[#ccff00] text-[#ccff00] bg-zinc-900'
-                        : 'border-[#282836] text-zinc-500 hover:text-white'
+                        ? 'border-accent text-accent bg-accent-soft'
+                        : 'border-theme text-theme-muted hover:text-theme-primary'
                     }`}
                     title="Bookmark Drill"
                   >
@@ -197,8 +197,8 @@ export const SkillsAcademy: React.FC = () => {
                   </button>
 
                   <ChevronDown
-                    className={`w-4 h-4 text-zinc-400 transition-transform ${
-                      isExpanded ? 'rotate-180 text-white' : ''
+                    className={`w-4 h-4 text-theme-muted transition-transform ${
+                      isExpanded ? 'rotate-180 text-theme-primary' : ''
                     }`}
                   />
                 </div>
@@ -206,19 +206,19 @@ export const SkillsAcademy: React.FC = () => {
 
               {/* Expanded Lesson Deep-Dive */}
               {isExpanded && (
-                <div className="p-5 border-t border-[#22222d] bg-[#0f0f14] space-y-5 animate-in fade-in duration-150">
+                <div className="p-5 border-t border-theme-subtle bg-theme-elevated space-y-5 animate-in fade-in duration-150">
                   {/* Coaching Points */}
                   <div>
-                    <h4 className="text-xs font-bold text-[#ccff00] uppercase font-mono-sport mb-2">
+                    <h4 className="text-xs font-bold text-accent uppercase font-mono-sport mb-2">
                       Key Mechanical Coaching Points:
                     </h4>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
                       {lesson.coachingPoints.map((point, idx) => (
                         <div
                           key={idx}
-                          className="p-3 bg-[#14141c] border border-[#242432] rounded-sm text-zinc-300 flex items-start gap-2"
+                          className="p-3 bg-theme-card border border-theme rounded-sm text-theme-secondary flex items-start gap-2"
                         >
-                          <span className="text-[#ccff00] font-mono-sport font-bold">0{idx + 1}.</span>
+                          <span className="text-accent font-mono-sport font-bold">0{idx + 1}.</span>
                           <span>{point}</span>
                         </div>
                       ))}
@@ -226,27 +226,27 @@ export const SkillsAcademy: React.FC = () => {
                   </div>
 
                   {/* Practical Field Drill */}
-                  <div className="bg-[#14141b] border border-[#282838] p-4 rounded-sm space-y-3">
+                  <div className="bg-theme-card border border-theme p-4 rounded-sm space-y-3">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-white font-display uppercase tracking-wider">
+                      <span className="text-xs font-bold text-theme-primary font-display uppercase tracking-wider">
                         Field Drill Setup & Instructions
                       </span>
-                      <span className="text-xs text-zinc-400 font-mono-sport flex items-center gap-1">
+                      <span className="text-xs text-theme-muted font-mono-sport flex items-center gap-1">
                         <Clock className="w-3.5 h-3.5" />
                         <span>{lesson.durationMinutes} Minutes</span>
                       </span>
                     </div>
 
-                    <div className="text-xs text-zinc-400">
-                      <span className="text-zinc-300 font-bold">Pitch Setup: </span>
+                    <div className="text-xs text-theme-secondary">
+                      <span className="text-theme-primary font-bold">Pitch Setup: </span>
                       {lesson.fieldDrill.setup}
                     </div>
 
                     <div className="space-y-1.5">
-                      <span className="text-[11px] font-bold text-zinc-400 uppercase font-mono-sport">
+                      <span className="text-[11px] font-bold text-theme-muted uppercase font-mono-sport">
                         Execution Sequence:
                       </span>
-                      <ol className="list-decimal list-inside space-y-1 text-xs text-zinc-300">
+                      <ol className="list-decimal list-inside space-y-1 text-xs text-theme-secondary">
                         {lesson.fieldDrill.instructions.map((step, idx) => (
                           <li key={idx} className="leading-relaxed">
                             {step}
@@ -255,21 +255,21 @@ export const SkillsAcademy: React.FC = () => {
                       </ol>
                     </div>
 
-                    <div className="pt-2 border-t border-[#222230] grid grid-cols-1 md:grid-cols-2 gap-3 text-xs font-mono-sport">
+                    <div className="pt-2 border-t border-theme-subtle grid grid-cols-1 md:grid-cols-2 gap-3 text-xs font-mono-sport">
                       <div>
-                        <span className="text-zinc-500 uppercase text-[10px]">Reps & Sets:</span>
-                        <div className="text-white font-bold">{lesson.fieldDrill.repsAndSets}</div>
+                        <span className="text-theme-muted uppercase text-[10px]">Reps & Sets:</span>
+                        <div className="text-theme-primary font-bold">{lesson.fieldDrill.repsAndSets}</div>
                       </div>
                       <div>
-                        <span className="text-[#ccff00] uppercase text-[10px]">Pro Benchmark Standard:</span>
-                        <div className="text-zinc-300">{lesson.fieldDrill.proStandard}</div>
+                        <span className="text-accent uppercase text-[10px]">Pro Benchmark Standard:</span>
+                        <div className="text-theme-secondary">{lesson.fieldDrill.proStandard}</div>
                       </div>
                     </div>
 
                     <div className="pt-2 flex justify-end">
                       <button
                         onClick={() => handleStartDrill(lesson)}
-                        className="flex items-center gap-2 px-4 py-2 bg-[#ccff00] text-black font-black text-xs uppercase font-display rounded-sm hover:bg-[#b8e600] transition-colors"
+                        className="flex items-center gap-2 px-4 py-2 btn-accent text-xs uppercase font-display rounded-sm cursor-pointer"
                       >
                         <Play className="w-3.5 h-3.5 fill-current" />
                         <span>Practice This Drill In Live Runner</span>

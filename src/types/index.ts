@@ -1,3 +1,5 @@
+import type { BaseThemeMode, ThemePreference } from '../utils/themeEngine';
+
 export type Position =
   | 'Goalkeeper'
   | 'Centre-Back'
@@ -12,11 +14,14 @@ export type SkillLevel = 'Beginner' | 'Intermediate' | 'Advanced' | 'Academy / S
 
 export type MainCategory = 'Physical' | 'Technical' | 'Position-Specific' | 'Special';
 
+export type { BaseThemeMode, ThemePreference };
+
 export type SubCategory =
-  // Physical
+  // Physical / Workouts
   | 'Legs'
   | 'Arms'
   | 'Core'
+  | 'Strength Training'
   | 'Speed'
   | 'Acceleration'
   | 'Agility'
@@ -24,7 +29,8 @@ export type SubCategory =
   | 'Balance'
   | 'Explosiveness'
   | 'Mobility'
-  // Technical
+  | 'Recovery'
+  // Technical / Football Training
   | 'Shooting'
   | 'Passing'
   | 'Dribbling'
@@ -35,6 +41,11 @@ export type SubCategory =
   | 'Finishing'
   | 'Heading'
   | 'Ball Mastery'
+  | 'Free Kicks'
+  | 'Penalties'
+  | 'Positioning'
+  | 'Tactical Training'
+  | 'Individual Skills'
   // Position-specific
   | 'Goalkeeper'
   | 'Defender'
@@ -88,6 +99,7 @@ export interface DetailedExercise {
   videoUrl: string;
   youtubeVideoId?: string;
   youtubeVideoUrl?: string;
+  youtubeFallbackId?: string;
   videoTitle?: string;
   videoAuthor?: string;
   videoVerified?: boolean;
@@ -208,6 +220,26 @@ export interface ChatMessage {
   role: 'user' | 'coach';
   text: string;
   timestamp: string;
+  imageUrl?: string;
+  attachedImageDataUrl?: string;
+  isError?: boolean;
+  retryPayload?: string;
+  modelUsed?: string;
+}
+
+export interface CoachMemoryItem {
+  id: string;
+  text: string;
+  category: 'Goal' | 'Position' | 'Mechanics' | 'Schedule';
+  createdAt: string;
+}
+
+export interface CoachSession {
+  id: string;
+  title: string;
+  createdAt: string;
+  updatedAt: string;
+  messages: ChatMessage[];
 }
 
 export interface DailyInsight {
@@ -215,4 +247,5 @@ export interface DailyInsight {
   dailyChallenge: string;
   focusArea: string;
   quote: string;
+  source?: 'ai' | 'config_required' | 'static_fallback';
 }

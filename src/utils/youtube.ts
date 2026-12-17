@@ -1,5 +1,5 @@
 /**
- * PRO11 YouTube Media Utility
+ * PROME YouTube Media Utility
  * Handles parsing all 5 standard YouTube URL formats, embed URL generation,
  * thumbnail retrieval, and format validation.
  */
@@ -57,8 +57,7 @@ export function validateYouTubeUrlFormat(input: string | null | undefined): bool
 }
 
 /**
- * Generates privacy-enhanced YouTube embed URL (youtube-nocookie.com)
- * with standard player options for reliable inline playback.
+ * Generates YouTube embed URL with standard player options for reliable inline playback.
  */
 export function getYouTubeEmbedUrl(
   input: string,
@@ -68,6 +67,7 @@ export function getYouTubeEmbedUrl(
     enableJsApi?: boolean;
     controls?: boolean;
     rel?: number;
+    privacyMode?: boolean;
   } = {}
 ): string {
   const videoId = extractYouTubeId(input);
@@ -79,6 +79,7 @@ export function getYouTubeEmbedUrl(
     enableJsApi = true,
     controls = true,
     rel = 0,
+    privacyMode = true,
   } = options;
 
   const params = new URLSearchParams();
@@ -92,7 +93,8 @@ export function getYouTubeEmbedUrl(
   if (autoplay) params.set('autoplay', '1');
   if (typeof start === 'number' && start > 0) params.set('start', String(Math.floor(start)));
 
-  return `https://www.youtube-nocookie.com/embed/${videoId}?${params.toString()}`;
+  const host = privacyMode ? 'https://www.youtube-nocookie.com' : 'https://www.youtube.com';
+  return `${host}/embed/${videoId}?${params.toString()}`;
 }
 
 /**

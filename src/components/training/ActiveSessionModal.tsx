@@ -74,9 +74,9 @@ export const ActiveSessionModal: React.FC = () => {
         {/* Top bar */}
         <div className="px-5 py-3.5 bg-theme-card border-b border-theme flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#ccff00] animate-ping" />
+            <span className="w-2.5 h-2.5 rounded-full bg-accent-solid shrink-0" />
             <div>
-              <div className="text-[10px] uppercase font-mono-sport text-lime-accent tracking-wider font-bold">
+              <div className="text-[10px] uppercase font-mono-sport text-accent tracking-wider font-bold">
                 LIVE TRAINING SESSION
               </div>
               <h2 className="text-sm sm:text-base font-bold text-theme-primary tracking-tight">
@@ -117,12 +117,12 @@ export const ActiveSessionModal: React.FC = () => {
           {/* Drill Progress & Rest Status */}
           <div className="text-center">
             {activeWorkout.isResting ? (
-              <div className="animate-pulse">
-                <div className="text-[10px] font-mono-sport text-cyan-400 font-bold uppercase flex items-center justify-center gap-1">
+              <div>
+                <div className="text-[10px] font-mono-sport text-sky-500 font-bold uppercase flex items-center justify-center gap-1">
                   <Coffee className="w-3 h-3" />
                   <span>REST PERIOD</span>
                 </div>
-                <div className="text-lg font-black font-mono-sport text-cyan-400">
+                <div className="text-lg font-black font-mono-sport text-sky-500">
                   {activeWorkout.restSecondsRemaining}s left
                 </div>
               </div>
@@ -229,10 +229,10 @@ export const ActiveSessionModal: React.FC = () => {
 
               {currentExercise.coachTips && (
                 <div>
-                  <span className="text-[11px] font-bold uppercase text-lime-accent tracking-wider font-mono-sport block mb-1">
+                  <span className="text-[11px] font-bold uppercase text-accent tracking-wider font-mono-sport block mb-1">
                     AI Coach Mechanical Cue:
                   </span>
-                  <p className="text-theme-secondary leading-relaxed bg-theme-elevated border-l-2 border-[#ccff00] p-3 rounded-sm">
+                  <p className="text-theme-secondary leading-relaxed bg-accent-soft border border-accent p-3 rounded-sm">
                     {currentExercise.coachTips}
                   </p>
                 </div>
@@ -290,7 +290,7 @@ export const ActiveSessionModal: React.FC = () => {
                 max="10"
                 value={rpe}
                 onChange={e => setRpe(parseInt(e.target.value))}
-                className="w-full accent-[#ccff00]"
+                className="w-full accent-[var(--accent)]"
               />
               <div className="flex justify-between text-[10px] text-theme-muted font-mono-sport mt-1">
                 <span>1 - Very Light</span>
@@ -308,7 +308,7 @@ export const ActiveSessionModal: React.FC = () => {
                 onChange={e => setNotes(e.target.value)}
                 placeholder="e.g. Ball striking felt sharp today, completed all weak-foot sets without losing rhythm..."
                 rows={3}
-                className="w-full p-2.5 bg-theme-card border border-theme text-xs text-theme-primary rounded-sm focus:border-[#ccff00] focus:outline-hidden"
+                className="w-full p-2.5 bg-theme-card border border-theme text-xs text-theme-primary rounded-sm focus:border-[var(--accent)] focus:outline-hidden"
               />
             </div>
 

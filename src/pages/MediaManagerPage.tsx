@@ -24,7 +24,8 @@ import {
 import { ExerciseMediaRecord, MediaAuditSummary, MediaVerificationStatus } from '../types/media';
 import { getAllMediaRecords, getMediaAuditSummary, updateClientMediaRecord } from '../data/mediaDatabase';
 import { YouTubePlayer } from '../components/video/YouTubePlayer';
-import { extractYouTubeId, getYouTubeThumbnailUrl, getYouTubeWatchUrl } from '../utils/youtube';
+import { extractYouTubeId } from '../utils/youtube';
+import { ACADEMY_PHOTOS } from '../assets/academyAssets';
 
 export const MediaManagerPage: React.FC = () => {
   const [records, setRecords] = useState<ExerciseMediaRecord[]>([]);
@@ -215,7 +216,7 @@ export const MediaManagerPage: React.FC = () => {
     const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(records, null, 2));
     const downloadAnchor = document.createElement('a');
     downloadAnchor.setAttribute('href', dataStr);
-    downloadAnchor.setAttribute('download', `pro11_media_audit_${new Date().toISOString().slice(0, 10)}.json`);
+    downloadAnchor.setAttribute('download', `prome_media_audit_${new Date().toISOString().slice(0, 10)}.json`);
     document.body.appendChild(downloadAnchor);
     downloadAnchor.click();
     downloadAnchor.remove();
@@ -268,16 +269,16 @@ export const MediaManagerPage: React.FC = () => {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#ccff00] animate-pulse" />
-              <span className="text-xs font-mono-sport uppercase font-bold text-[#ccff00] tracking-wider">
+              <span className="w-2 h-2 rounded-full bg-accent-solid" />
+              <span className="text-xs font-mono-sport uppercase font-bold text-accent tracking-wider">
                 CENTRAL MEDIA DATABASE & VALIDATION ENGINE
               </span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-black font-display text-theme-primary uppercase tracking-tight">
-              PRO11 Media Manager
+              PROME Media Manager
             </h1>
             <p className="text-xs sm:text-sm text-theme-muted mt-1 max-w-2xl">
-              Individual image mapping and verified YouTube instructional video playback for all 165 football exercises.
+              Individual image mapping and verified YouTube instructional video playback for all {records.length || 175} football exercises.
             </p>
           </div>
 
@@ -285,7 +286,7 @@ export const MediaManagerPage: React.FC = () => {
             <button
               onClick={handleRunBatchAudit}
               disabled={isAuditing}
-              className="px-4 py-2 bg-[#ccff00] hover:bg-[#b8e600] disabled:opacity-50 text-black text-xs font-mono-sport font-bold uppercase tracking-wider rounded-sm flex items-center gap-2 transition-all cursor-pointer shadow-md"
+              className="px-4 py-2 btn-accent disabled:opacity-50 text-xs font-mono-sport uppercase tracking-wider rounded-sm flex items-center gap-2 cursor-pointer shadow-md"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isAuditing ? 'animate-spin' : ''}`} />
               <span>{isAuditing ? 'Auditing Media...' : 'Run Automated Audit'}</span>
@@ -293,10 +294,10 @@ export const MediaManagerPage: React.FC = () => {
 
             <button
               onClick={handleExportAuditJson}
-              className="px-3.5 py-2 bg-theme-elevated border border-theme hover:border-white/30 text-theme-primary text-xs font-mono-sport uppercase rounded-sm flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="px-3.5 py-2 bg-theme-elevated border border-theme hover:border-accent text-theme-primary text-xs font-mono-sport uppercase rounded-sm flex items-center gap-1.5 transition-colors cursor-pointer"
               title="Export complete media database as JSON"
             >
-              <Download className="w-3.5 h-3.5 text-lime-accent" />
+              <Download className="w-3.5 h-3.5 text-accent" />
               <span>Export Audit</span>
             </button>
           </div>
@@ -307,13 +308,13 @@ export const MediaManagerPage: React.FC = () => {
           <div className="mt-4 pt-4 border-t border-theme">
             <div className="flex justify-between text-xs font-mono-sport mb-1 text-theme-muted">
               <span>Auditing live media items against YouTube oEmbed and image HEAD...</span>
-              <span className="text-[#ccff00] font-bold">
+              <span className="text-accent font-bold tabular-nums">
                 {auditProgress.current} / {auditProgress.total} ({Math.round((auditProgress.current / auditProgress.total) * 100)}%)
               </span>
             </div>
-            <div className="w-full h-1.5 bg-black/50 rounded-full overflow-hidden">
+            <div className="w-full h-1.5 bg-theme-elevated rounded-full overflow-hidden">
               <div
-                className="h-full bg-[#ccff00] transition-all duration-300"
+                className="h-full bg-accent-solid transition-all duration-300"
                 style={{ width: `${(auditProgress.current / auditProgress.total) * 100}%` }}
               />
             </div>
@@ -326,10 +327,10 @@ export const MediaManagerPage: React.FC = () => {
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           <div className="p-3.5 bg-theme-card border border-theme rounded-sm">
             <div className="text-[10px] uppercase font-mono-sport text-theme-muted mb-1 flex items-center gap-1">
-              <Database className="w-3 h-3 text-[#ccff00]" />
+              <Database className="w-3 h-3 text-accent" />
               Total Drills
             </div>
-            <div className="text-xl font-bold font-mono-sport text-theme-primary">
+            <div className="text-xl font-bold font-mono-sport text-theme-primary tabular-nums">
               {auditSummary.totalExercises}
             </div>
             <div className="text-[10px] text-theme-muted mt-0.5">100% individual IDs</div>
@@ -337,10 +338,10 @@ export const MediaManagerPage: React.FC = () => {
 
           <div className="p-3.5 bg-theme-card border border-theme rounded-sm">
             <div className="text-[10px] uppercase font-mono-sport text-theme-muted mb-1 flex items-center gap-1">
-              <VideoIcon className="w-3 h-3 text-[#ccff00]" />
+              <VideoIcon className="w-3 h-3 text-accent" />
               Verified Videos
             </div>
-            <div className="text-xl font-bold font-mono-sport text-[#ccff00]">
+            <div className="text-xl font-bold font-mono-sport text-accent tabular-nums">
               {auditSummary.verifiedVideos}
             </div>
             <div className="text-[10px] text-theme-muted mt-0.5">Real YouTube Tutorials</div>
@@ -348,10 +349,10 @@ export const MediaManagerPage: React.FC = () => {
 
           <div className="p-3.5 bg-theme-card border border-theme rounded-sm">
             <div className="text-[10px] uppercase font-mono-sport text-theme-muted mb-1 flex items-center gap-1">
-              <ImageIcon className="w-3 h-3 text-[#ccff00]" />
+              <ImageIcon className="w-3 h-3 text-accent" />
               Verified Photos
             </div>
-            <div className="text-xl font-bold font-mono-sport text-emerald-400">
+            <div className="text-xl font-bold font-mono-sport text-emerald-600 dark:text-emerald-400 tabular-nums">
               {auditSummary.verifiedImages}
             </div>
             <div className="text-[10px] text-theme-muted mt-0.5">Relevant action photos</div>
@@ -359,10 +360,10 @@ export const MediaManagerPage: React.FC = () => {
 
           <div className="p-3.5 bg-theme-card border border-theme rounded-sm">
             <div className="text-[10px] uppercase font-mono-sport text-theme-muted mb-1 flex items-center gap-1">
-              <AlertTriangle className="w-3 h-3 text-yellow-400" />
+              <AlertTriangle className="w-3 h-3 text-amber-500" />
               Needs Review
             </div>
-            <div className="text-xl font-bold font-mono-sport text-yellow-400">
+            <div className="text-xl font-bold font-mono-sport text-amber-600 dark:text-amber-400 tabular-nums">
               {auditSummary.needsReviewVideos + auditSummary.needsReviewImages}
             </div>
             <div className="text-[10px] text-theme-muted mt-0.5">Pending manual checks</div>
@@ -370,10 +371,10 @@ export const MediaManagerPage: React.FC = () => {
 
           <div className="p-3.5 bg-theme-card border border-theme rounded-sm">
             <div className="text-[10px] uppercase font-mono-sport text-theme-muted mb-1 flex items-center gap-1">
-              <XCircle className="w-3 h-3 text-rose-400" />
+              <XCircle className="w-3 h-3 text-rose-500" />
               Broken Media
             </div>
-            <div className="text-xl font-bold font-mono-sport text-rose-400">
+            <div className="text-xl font-bold font-mono-sport text-rose-600 dark:text-rose-400 tabular-nums">
               {auditSummary.brokenVideos + auditSummary.brokenImages}
             </div>
             <div className="text-[10px] text-theme-muted mt-0.5">404s or embed block</div>
@@ -381,10 +382,10 @@ export const MediaManagerPage: React.FC = () => {
 
           <div className="p-3.5 bg-theme-card border border-theme rounded-sm">
             <div className="text-[10px] uppercase font-mono-sport text-theme-muted mb-1 flex items-center gap-1">
-              <ShieldCheck className="w-3 h-3 text-[#ccff00]" />
+              <ShieldCheck className="w-3 h-3 text-accent" />
               System Health
             </div>
-            <div className="text-xl font-bold font-mono-sport text-[#ccff00]">
+            <div className="text-xl font-bold font-mono-sport text-accent tabular-nums">
               {auditSummary.healthPercentage}%
             </div>
             <div className="text-[10px] text-theme-muted mt-0.5">Audit compliance</div>
@@ -402,12 +403,12 @@ export const MediaManagerPage: React.FC = () => {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search exercises by name, ID (e.g. phys-leg-1), or skill..."
-            className="w-full pl-9 pr-4 py-2 bg-theme-elevated border border-theme rounded-xs text-xs text-theme-primary placeholder-theme-muted focus:outline-hidden focus:border-[#ccff00]"
+            className="w-full pl-9 pr-4 py-2 bg-theme-elevated border border-theme rounded-xs text-xs text-theme-primary placeholder-theme-muted focus:outline-hidden focus:border-[var(--accent)]"
           />
           {searchQuery && (
             <button
               onClick={() => setSearchQuery('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-theme-muted hover:text-white"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-theme-muted hover:text-theme-primary cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -420,7 +421,7 @@ export const MediaManagerPage: React.FC = () => {
           <select
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
-            className="px-3 py-2 bg-theme-elevated border border-theme rounded-xs text-xs font-mono-sport text-theme-primary focus:outline-hidden focus:border-[#ccff00]"
+            className="px-3 py-2 bg-theme-elevated border border-theme rounded-xs text-xs font-mono-sport text-theme-primary focus:outline-hidden focus:border-[var(--accent)]"
           >
             {categories.map((c) => (
               <option key={c} value={c}>
@@ -433,7 +434,7 @@ export const MediaManagerPage: React.FC = () => {
           <select
             value={selectedStatus}
             onChange={(e) => setSelectedStatus(e.target.value)}
-            className="px-3 py-2 bg-theme-elevated border border-theme rounded-xs text-xs font-mono-sport text-theme-primary focus:outline-hidden focus:border-[#ccff00]"
+            className="px-3 py-2 bg-theme-elevated border border-theme rounded-xs text-xs font-mono-sport text-theme-primary focus:outline-hidden focus:border-[var(--accent)]"
           >
             <option value="ALL">Status: All Media</option>
             <option value="VERIFIED">Status: 100% Verified</option>
@@ -448,8 +449,8 @@ export const MediaManagerPage: React.FC = () => {
       <div className="bg-theme-card border border-theme rounded-sm overflow-hidden">
         <div className="p-4 border-b border-theme flex items-center justify-between text-xs font-mono-sport text-theme-muted">
           <span>
-            Showing <strong className="text-white">{filteredRecords.length}</strong> of{' '}
-            <strong className="text-white">{records.length}</strong> exercise media records
+            Showing <strong className="text-theme-primary">{filteredRecords.length}</strong> of{' '}
+            <strong className="text-theme-primary">{records.length}</strong> exercise media records
           </span>
           <span className="hidden sm:inline">
             Each record links unique exercise ID with cover image and verified YouTube video
@@ -458,7 +459,7 @@ export const MediaManagerPage: React.FC = () => {
 
         {loading ? (
           <div className="p-12 text-center text-xs font-mono-sport text-theme-muted">
-            <div className="w-8 h-8 border-2 border-theme-border border-t-[#ccff00] rounded-full animate-spin mx-auto mb-3" />
+            <div className="w-8 h-8 border-2 border-theme border-t-[var(--accent)] rounded-full animate-spin mx-auto mb-3" />
             Loading Central Media Database...
           </div>
         ) : filteredRecords.length === 0 ? (
@@ -491,7 +492,7 @@ export const MediaManagerPage: React.FC = () => {
                         className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-200"
                         onError={(e) => {
                           const target = e.target as HTMLImageElement;
-                          target.src = 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=400&q=80';
+                          target.src = ACADEMY_PHOTOS.heroAcademy;
                         }}
                       />
                       <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
@@ -499,7 +500,7 @@ export const MediaManagerPage: React.FC = () => {
                       </div>
                       <span
                         className={`absolute bottom-1 right-1 w-2 h-2 rounded-full ${
-                          isImageVerified ? 'bg-[#ccff00]' : 'bg-rose-500'
+                          isImageVerified ? 'bg-accent-solid' : 'bg-rose-500'
                         }`}
                       />
                     </div>
@@ -507,28 +508,28 @@ export const MediaManagerPage: React.FC = () => {
                     {/* Metadata */}
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-1.5 mb-1 text-[10px] font-mono-sport">
-                        <span className="px-1.5 py-0.2 rounded-xs bg-[#ccff00]/15 text-[#ccff00] font-bold border border-[#ccff00]/30">
+                        <span className="px-1.5 py-0.2 rounded-xs bg-accent-soft text-accent font-bold border border-accent">
                           {rec.id}
                         </span>
                         <span className="px-1.5 py-0.2 rounded-xs bg-theme-elevated text-theme-secondary border border-theme">
                           {rec.category} · {rec.subCategory}
                         </span>
-                        {/* Status Pills */}
+                        {/* Status Badges */}
                         <span
-                          className={`px-1.5 py-0.2 rounded-xs font-bold uppercase flex items-center gap-1 ${
+                          className={`px-1.5 py-0.2 rounded-xs font-bold uppercase flex items-center gap-1 border ${
                             isImageVerified
-                              ? 'bg-emerald-950/40 text-emerald-400 border border-emerald-500/30'
-                              : 'bg-rose-950/40 text-rose-400 border border-rose-500/30'
+                              ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30'
+                              : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/30'
                           }`}
                         >
                           <ImageIcon className="w-2.5 h-2.5" />
                           IMG: {rec.imageVerificationStatus}
                         </span>
                         <span
-                          className={`px-1.5 py-0.2 rounded-xs font-bold uppercase flex items-center gap-1 ${
+                          className={`px-1.5 py-0.2 rounded-xs font-bold uppercase flex items-center gap-1 border ${
                             isVideoVerified
-                              ? 'bg-[#ccff00]/10 text-[#ccff00] border border-[#ccff00]/30'
-                              : 'bg-rose-950/40 text-rose-400 border border-rose-500/30'
+                              ? 'bg-accent-soft text-accent border-accent'
+                              : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/30'
                           }`}
                         >
                           <VideoIcon className="w-2.5 h-2.5" />
@@ -538,7 +539,7 @@ export const MediaManagerPage: React.FC = () => {
 
                       <a
                         href={`/trainings/${rec.id}`}
-                        className="text-sm font-bold font-display text-theme-primary hover:text-[#ccff00] transition-colors truncate block"
+                        className="text-sm font-bold font-display text-theme-primary hover:opacity-80 transition-opacity truncate block"
                       >
                         {rec.exerciseName}
                       </a>
@@ -557,34 +558,21 @@ export const MediaManagerPage: React.FC = () => {
                     {videoId && (
                       <button
                         onClick={() => setPreviewVideoRecord(rec)}
-                        className="px-3 py-1.5 bg-[#ccff00]/10 hover:bg-[#ccff00]/20 text-[#ccff00] border border-[#ccff00]/30 text-xs font-mono-sport font-bold rounded-xs flex items-center gap-1.5 transition-colors cursor-pointer"
-                        title="Preview instructional video player"
+                        className="px-3 py-1.5 bg-accent-soft hover:opacity-85 text-accent border border-accent text-xs font-mono-sport font-bold rounded-xs flex items-center gap-1.5 transition-opacity cursor-pointer"
+                        title="Preview instructional video inside PROME"
                       >
                         <Play className="w-3.5 h-3.5 fill-current" />
-                        <span>Preview Video</span>
+                        <span>Watch In-App</span>
                       </button>
-                    )}
-
-                    {/* Direct Watch Link */}
-                    {videoId && (
-                      <a
-                        href={getYouTubeWatchUrl(videoId)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="p-1.5 bg-theme-elevated hover:bg-white/10 text-theme-muted hover:text-white border border-theme rounded-xs transition-colors cursor-pointer"
-                        title="Watch directly on YouTube.com"
-                      >
-                        <ExternalLink className="w-3.5 h-3.5" />
-                      </a>
                     )}
 
                     {/* Edit Media Button */}
                     <button
                       onClick={() => handleOpenEdit(rec)}
-                      className="px-3 py-1.5 bg-theme-elevated hover:bg-white/10 text-theme-primary border border-theme text-xs font-mono-sport rounded-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+                      className="px-3 py-1.5 bg-theme-elevated hover:border-accent text-theme-primary border border-theme text-xs font-mono-sport rounded-xs flex items-center gap-1.5 transition-colors cursor-pointer"
                       title="Edit media URLs for this drill"
                     >
-                      <Edit3 className="w-3.5 h-3.5 text-lime-accent" />
+                      <Edit3 className="w-3.5 h-3.5 text-accent" />
                       <span>Edit Media</span>
                     </button>
                   </div>
@@ -597,22 +585,22 @@ export const MediaManagerPage: React.FC = () => {
 
       {/* 5. EDIT MEDIA MODAL */}
       {editingRecord && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-[#0f1015] border border-theme rounded-sm max-w-xl w-full p-6 shadow-2xl relative">
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-theme-card border border-theme rounded-sm max-w-xl w-full p-6 shadow-2xl relative">
             <button
               onClick={() => setEditingRecord(null)}
-              className="absolute top-4 right-4 text-theme-muted hover:text-white cursor-pointer"
+              className="absolute top-4 right-4 text-theme-muted hover:text-theme-primary cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
 
             <div className="flex items-center gap-2 mb-1">
-              <span className="w-2 h-2 rounded-full bg-[#ccff00]" />
-              <span className="text-[10px] font-mono-sport uppercase font-bold text-[#ccff00]">
+              <span className="w-2 h-2 rounded-full bg-lime-solid" />
+              <span className="text-[10px] font-mono-sport uppercase font-bold text-lime-accent">
                 UPDATE MEDIA MAPPING
               </span>
             </div>
-            <h3 className="text-lg font-bold font-display text-white uppercase mb-1">
+            <h3 className="text-lg font-bold font-display text-theme-primary uppercase mb-1">
               {editingRecord.exerciseName}
             </h3>
             <div className="text-xs font-mono-sport text-theme-muted mb-4">
@@ -627,8 +615,8 @@ export const MediaManagerPage: React.FC = () => {
                   type="text"
                   value={editForm.coverImageUrl}
                   onChange={(e) => setEditForm(prev => ({ ...prev, coverImageUrl: e.target.value }))}
-                  placeholder="https://images.unsplash.com/photo-..."
-                  className="w-full px-3 py-2 bg-black border border-theme rounded-xs text-white focus:outline-hidden focus:border-[#ccff00]"
+                  placeholder="/images/academy/shooting.jpg"
+                  className="w-full px-3 py-2 bg-theme-elevated border border-theme rounded-xs text-theme-primary focus:outline-hidden focus:border-lime-500"
                 />
               </div>
 
@@ -639,8 +627,8 @@ export const MediaManagerPage: React.FC = () => {
                   type="text"
                   value={editForm.imageSource}
                   onChange={(e) => setEditForm(prev => ({ ...prev, imageSource: e.target.value }))}
-                  placeholder="Unsplash Pro Athletics / Club Photography"
-                  className="w-full px-3 py-2 bg-black border border-theme rounded-xs text-white focus:outline-hidden focus:border-[#ccff00]"
+                  placeholder="PROME Academy Visual Library"
+                  className="w-full px-3 py-2 bg-theme-elevated border border-theme rounded-xs text-theme-primary focus:outline-hidden focus:border-lime-500"
                 />
               </div>
 
@@ -654,7 +642,7 @@ export const MediaManagerPage: React.FC = () => {
                   value={editForm.youtubeVideoUrl}
                   onChange={(e) => setEditForm(prev => ({ ...prev, youtubeVideoUrl: e.target.value }))}
                   placeholder="https://www.youtube.com/watch?v=... or youtu.be/..."
-                  className="w-full px-3 py-2 bg-black border border-theme rounded-xs text-white focus:outline-hidden focus:border-[#ccff00]"
+                  className="w-full px-3 py-2 bg-theme-elevated border border-theme rounded-xs text-theme-primary focus:outline-hidden focus:border-lime-500"
                 />
                 <div className="text-[10px] text-theme-muted mt-1">
                   Supports watch?v=, youtu.be, shorts, live, embed, and raw ID.
@@ -669,14 +657,14 @@ export const MediaManagerPage: React.FC = () => {
                   value={editForm.notes}
                   onChange={(e) => setEditForm(prev => ({ ...prev, notes: e.target.value }))}
                   placeholder="Instructional cues and drill alignment..."
-                  className="w-full px-3 py-2 bg-black border border-theme rounded-xs text-white focus:outline-hidden focus:border-[#ccff00]"
+                  className="w-full px-3 py-2 bg-theme-elevated border border-theme rounded-xs text-theme-primary focus:outline-hidden focus:border-lime-500"
                 />
               </div>
 
               {/* Test Live Validation Results */}
               {testValidationResult && (
-                <div className="p-3 bg-black border border-theme rounded-xs space-y-2">
-                  <div className="text-[10px] font-bold uppercase text-[#ccff00]">
+                <div className="p-3 bg-theme-elevated border border-theme rounded-xs space-y-2 text-theme-primary">
+                  <div className="text-[10px] font-bold uppercase text-lime-accent">
                     LIVE VALIDATION FEEDBACK:
                   </div>
 
@@ -688,9 +676,9 @@ export const MediaManagerPage: React.FC = () => {
                       {testValidationResult.imageValid !== undefined && (
                         <div className="flex items-center gap-1.5">
                           {testValidationResult.imageValid ? (
-                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
                           ) : (
-                            <XCircle className="w-3.5 h-3.5 text-rose-400" />
+                            <XCircle className="w-3.5 h-3.5 text-rose-500" />
                           )}
                           <span>
                             Image: {testValidationResult.imageValid ? 'HTTP 200 OK (Reachable)' : `Error: ${testValidationResult.imageError}`}
@@ -702,9 +690,9 @@ export const MediaManagerPage: React.FC = () => {
                       {testValidationResult.videoValid !== undefined && (
                         <div className="flex items-center gap-1.5">
                           {testValidationResult.videoValid ? (
-                            <CheckCircle2 className="w-3.5 h-3.5 text-[#ccff00]" />
+                            <CheckCircle2 className="w-3.5 h-3.5 text-lime-accent" />
                           ) : (
-                            <XCircle className="w-3.5 h-3.5 text-rose-400" />
+                            <XCircle className="w-3.5 h-3.5 text-rose-500" />
                           )}
                           <span>
                             Video:{' '}
@@ -724,7 +712,7 @@ export const MediaManagerPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleTestUrlsLive}
-                  className="px-3.5 py-2 bg-white/5 hover:bg-white/10 text-white border border-theme rounded-xs font-mono-sport uppercase flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="px-3.5 py-2 bg-theme-elevated hover:border-lime-500 text-theme-primary border border-theme rounded-xs font-mono-sport uppercase flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <Sparkles className="w-3.5 h-3.5 text-lime-accent" />
                   <span>Test URLs Live</span>
@@ -734,14 +722,14 @@ export const MediaManagerPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setEditingRecord(null)}
-                    className="px-3.5 py-2 bg-transparent text-theme-muted hover:text-white rounded-xs font-mono-sport uppercase cursor-pointer"
+                    className="px-3.5 py-2 bg-transparent text-theme-muted hover:text-theme-primary rounded-xs font-mono-sport uppercase cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="button"
                     onClick={handleSaveEdit}
-                    className="px-4 py-2 bg-[#ccff00] hover:bg-[#b8e600] text-black font-bold font-mono-sport uppercase rounded-xs transition-colors cursor-pointer"
+                    className="px-4 py-2 btn-accent font-mono-sport uppercase rounded-xs cursor-pointer"
                   >
                     Save & Verify
                   </button>
@@ -754,20 +742,20 @@ export const MediaManagerPage: React.FC = () => {
 
       {/* 6. VIDEO PREVIEW MODAL */}
       {previewVideoRecord && (
-        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-[#0f1015] border border-theme rounded-sm max-w-4xl w-full p-4 sm:p-6 shadow-2xl relative">
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-theme-card border border-theme rounded-sm max-w-4xl w-full p-4 sm:p-6 shadow-2xl relative">
             <button
               onClick={() => setPreviewVideoRecord(null)}
-              className="absolute top-4 right-4 text-theme-muted hover:text-white cursor-pointer z-20"
+              className="absolute top-4 right-4 text-theme-muted hover:text-theme-primary cursor-pointer z-20"
             >
               <X className="w-6 h-6" />
             </button>
 
             <div className="mb-3">
-              <span className="text-[10px] font-mono-sport uppercase text-[#ccff00] font-bold">
+              <span className="text-[10px] font-mono-sport uppercase text-lime-accent font-bold">
                 DRILL PREVIEW · {previewVideoRecord.id}
               </span>
-              <h3 className="text-lg font-bold font-display text-white uppercase">
+              <h3 className="text-lg font-bold font-display text-theme-primary uppercase">
                 {previewVideoRecord.exerciseName}
               </h3>
             </div>
@@ -786,23 +774,23 @@ export const MediaManagerPage: React.FC = () => {
 
       {/* 7. IMAGE PREVIEW MODAL */}
       {previewImageRecord && (
-        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-xs flex items-center justify-center p-4" onClick={() => setPreviewImageRecord(null)}>
-          <div className="max-w-2xl w-full bg-[#0f1015] border border-theme rounded-sm p-4 relative" onClick={e => e.stopPropagation()}>
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4" onClick={() => setPreviewImageRecord(null)}>
+          <div className="max-w-2xl w-full bg-theme-card border border-theme rounded-sm p-4 relative" onClick={e => e.stopPropagation()}>
             <button
               onClick={() => setPreviewImageRecord(null)}
-              className="absolute top-3 right-3 text-theme-muted hover:text-white cursor-pointer"
+              className="absolute top-3 right-3 text-theme-muted hover:text-theme-primary cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
             <div className="mb-2">
-              <span className="text-[10px] font-mono-sport uppercase text-[#ccff00] font-bold">
+              <span className="text-[10px] font-mono-sport uppercase text-lime-accent font-bold">
                 COVER IMAGE INSPECTION · {previewImageRecord.id}
               </span>
-              <h4 className="text-sm font-bold font-display text-white uppercase">
+              <h4 className="text-sm font-bold font-display text-theme-primary uppercase">
                 {previewImageRecord.exerciseName}
               </h4>
             </div>
-            <div className="w-full aspect-video bg-black rounded-xs overflow-hidden border border-theme">
+            <div className="w-full aspect-video bg-theme-elevated rounded-xs overflow-hidden border border-theme">
               <img
                 src={previewImageRecord.coverImageUrl}
                 alt={previewImageRecord.imageAlt || previewImageRecord.exerciseName}
@@ -811,7 +799,7 @@ export const MediaManagerPage: React.FC = () => {
             </div>
             <div className="mt-2.5 flex items-center justify-between text-[11px] font-mono-sport text-theme-muted">
               <span>Source: {previewImageRecord.imageSource}</span>
-              <span className="text-emerald-400 font-bold">Status: {previewImageRecord.imageVerificationStatus}</span>
+              <span className="text-emerald-500 font-bold">Status: {previewImageRecord.imageVerificationStatus}</span>
             </div>
           </div>
         </div>
@@ -819,8 +807,8 @@ export const MediaManagerPage: React.FC = () => {
 
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 bg-[#0f1015] border-2 border-[#ccff00] text-white px-4 py-2.5 rounded-xs shadow-2xl text-xs font-mono-sport flex items-center gap-2 animate-in slide-in-from-bottom duration-200">
-          <CheckCircle2 className="w-4 h-4 text-[#ccff00]" />
+        <div className="fixed bottom-6 right-6 z-50 bg-theme-card border-2 border-lime-500 text-theme-primary px-4 py-2.5 rounded-xs shadow-2xl text-xs font-mono-sport flex items-center gap-2 animate-in slide-in-from-bottom duration-200">
+          <CheckCircle2 className="w-4 h-4 text-lime-accent" />
           <span>{toastMessage}</span>
         </div>
       )}

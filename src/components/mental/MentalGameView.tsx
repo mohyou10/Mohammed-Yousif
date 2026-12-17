@@ -20,6 +20,7 @@ export const MentalGameView: React.FC = () => {
   const [contextInput, setContextInput] = useState('');
   const [loadingAdvice, setLoadingAdvice] = useState(false);
   const [aiAdvice, setAiAdvice] = useState<string | null>(null);
+  const [adviceError, setAdviceError] = useState<string | null>(null);
 
   // Journal form state
   const [showJournalForm, setShowJournalForm] = useState(false);
@@ -42,6 +43,7 @@ export const MentalGameView: React.FC = () => {
 
     setLoadingAdvice(true);
     setAiAdvice(null);
+    setAdviceError(null);
     try {
       const res = await fetch('/api/mental/advice', {
         method: 'POST',
@@ -56,13 +58,15 @@ export const MentalGameView: React.FC = () => {
         })
       });
 
-      if (!res.ok) throw new Error('Failed to fetch mental game advice');
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || `Mindset coach returned HTTP ${res.status}`);
+      }
       setAiAdvice(data.advice);
       if (!selectedStruggle) setStruggleInput('');
     } catch (err: any) {
       console.error('Mental advice error:', err);
-      setAiAdvice(`Coach Mindset Cue: Football is 90% played in the mind. Focus on what you control: your breath, your next 5 meters of work rate, and your reaction to errors. Let go of what you cannot dictate.`);
+      setAdviceError(err.message || 'Unable to connect to live mindset coach right now.');
     } finally {
       setLoadingAdvice(false);
     }
@@ -87,24 +91,24 @@ export const MentalGameView: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="bg-[#121217] border border-[#242430] p-5 lg:p-6 rounded-sm">
-        <div className="flex items-center gap-2 text-xs font-mono-sport text-zinc-400 mb-1">
+      <div className="bg-theme-card border border-theme p-5 lg:p-6 rounded-sm">
+        <div className="flex items-center gap-2 text-xs font-mono-sport text-theme-muted mb-1">
           <span>SPORTS PSYCHOLOGY LAB</span>
           <span>·</span>
-          <span className="text-[#ccff00] font-bold">THE INNER GAME</span>
+          <span className="text-accent font-bold">THE INNER GAME</span>
         </div>
-        <h2 className="text-xl lg:text-2xl font-bold text-white font-display">
+        <h2 className="text-xl lg:text-2xl font-bold text-theme-primary font-display">
           Mental Game: Stoic Discipline & Match Resilience
         </h2>
-        <p className="text-xs text-zinc-300 mt-1 max-w-2xl leading-relaxed">
+        <p className="text-xs text-theme-secondary mt-1 max-w-2xl leading-relaxed">
           Physical talent gets you onto the pitch. Mental resilience, composure under pressure, and relentless discipline determine whether you make it to the top.
         </p>
 
         {/* Safety Disclaimer */}
-        <div className="mt-4 p-3 bg-[#16161f] border-l-2 border-zinc-600 rounded-sm text-[11px] text-zinc-400 flex items-start gap-2">
-          <AlertCircle className="w-4 h-4 text-zinc-400 shrink-0 mt-0.5" />
+        <div className="mt-4 p-3 bg-theme-elevated border border-theme rounded-sm text-[11px] text-theme-secondary flex items-start gap-2">
+          <AlertCircle className="w-4 h-4 text-theme-muted shrink-0 mt-0.5" />
           <span>
-            PRO11 provides performance sports psychology and mindset coaching for athletes. If you or someone you know is experiencing severe depression, emotional crisis, or distress, please speak to a trusted family member, guardian, or qualified healthcare professional.
+            PROME provides performance sports psychology and mindset coaching for athletes. If you or someone you know is experiencing severe depression, emotional crisis, or distress, please speak to a trusted family member, guardian, or qualified healthcare professional.
           </span>
         </div>
       </div>
@@ -113,50 +117,50 @@ export const MentalGameView: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Left Col: AI Mindset Consultation */}
         <div className="space-y-4">
-          <div className="bg-[#121217] border border-[#242430] p-5 rounded-sm space-y-4">
+          <div className="bg-theme-card border border-theme p-5 rounded-sm space-y-4">
             <div>
-              <span className="text-[10px] uppercase font-mono-sport text-[#ccff00] font-bold">
+              <span className="text-[10px] uppercase font-mono-sport text-accent font-bold">
                 CONFIDENTIAL COACHING SESSION
               </span>
-              <h3 className="text-base font-bold text-white font-display">
+              <h3 className="text-base font-bold text-theme-primary font-display">
                 Talk with the Mindset Coach
               </h3>
-              <p className="text-xs text-zinc-400 mt-0.5">
+              <p className="text-xs text-theme-muted mt-0.5">
                 Struggling with confidence, fear of failure, bad games, or benching? Ask for grounded sports psychology tools.
               </p>
             </div>
 
             {/* Quick Prompts */}
             <div className="space-y-1.5">
-              <span className="text-[10px] font-mono-sport text-zinc-500 uppercase">Common Hurdles:</span>
+              <span className="text-[10px] font-mono-sport text-theme-muted uppercase">Common Hurdles:</span>
               <div className="space-y-1">
                 {mentalPrompts.map((p, i) => (
                   <button
                     key={i}
                     onClick={() => handleConsultAI(p)}
                     disabled={loadingAdvice}
-                    className="w-full text-left p-2 rounded-sm bg-[#171720] hover:bg-[#1f1f2c] border border-[#262634] text-xs text-zinc-300 hover:text-white transition-colors flex items-center justify-between group disabled:opacity-50"
+                    className="w-full text-left p-2 rounded-sm bg-theme-elevated hover:border-accent border border-theme text-xs text-theme-secondary hover:text-theme-primary transition-colors flex items-center justify-between group disabled:opacity-50 cursor-pointer"
                   >
                     <span className="truncate pr-2">"{p}"</span>
-                    <Sparkles className="w-3 h-3 text-[#ccff00] shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" />
+                    <Sparkles className="w-3 h-3 text-accent shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" />
                   </button>
                 ))}
               </div>
             </div>
 
             {/* Custom Struggle Input */}
-            <div className="space-y-2 pt-2 border-t border-[#22222e]">
+            <div className="space-y-2 pt-2 border-t border-theme-subtle">
               <textarea
                 value={struggleInput}
                 onChange={e => setStruggleInput(e.target.value)}
                 placeholder="Describe specifically what is on your mind or how your last match felt..."
                 rows={3}
-                className="w-full p-2.5 bg-[#0a0a0d] border border-[#272735] text-xs text-white rounded-sm focus:border-[#ccff00] focus:outline-hidden"
+                className="w-full p-2.5 bg-theme-elevated border border-theme text-xs text-theme-primary rounded-sm focus:border-[var(--accent)] focus:outline-hidden"
               />
               <button
                 onClick={() => handleConsultAI()}
                 disabled={!struggleInput.trim() || loadingAdvice}
-                className="w-full py-2.5 bg-[#ccff00] text-black font-black text-xs uppercase font-display rounded-sm hover:bg-[#b8e600] disabled:opacity-50 transition-colors flex items-center justify-center gap-1.5"
+                className="w-full py-2.5 btn-accent text-xs uppercase font-display rounded-sm disabled:opacity-50 flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Brain className="w-3.5 h-3.5" />
                 <span>{loadingAdvice ? 'Consulting Sports Psychologist...' : 'Get Mindset Protocol'}</span>
@@ -164,14 +168,21 @@ export const MentalGameView: React.FC = () => {
             </div>
           </div>
 
+          {/* AI Error Notice */}
+          {adviceError && (
+            <div className="p-4 bg-amber-500/10 border border-amber-500/40 text-amber-700 dark:text-amber-300 text-xs rounded-sm">
+              {adviceError}
+            </div>
+          )}
+
           {/* AI Response Card */}
           {aiAdvice && (
-            <div className="bg-[#151520] border-2 border-[#ccff00]/60 p-5 rounded-sm space-y-3 animate-in fade-in duration-200">
-              <div className="flex items-center gap-2 text-xs font-mono-sport text-[#ccff00] font-bold">
+            <div className="bg-theme-card border-2 border-accent p-5 rounded-sm space-y-3 animate-in fade-in duration-200">
+              <div className="flex items-center gap-2 text-xs font-mono-sport text-accent font-bold">
                 <Sparkles className="w-4 h-4" />
                 <span>COACH MINDSET PROTOCOL</span>
               </div>
-              <div className="text-xs lg:text-sm text-zinc-200 leading-relaxed whitespace-pre-wrap font-sans space-y-2">
+              <div className="text-xs lg:text-sm text-theme-secondary leading-relaxed whitespace-pre-wrap font-sans space-y-2">
                 {aiAdvice}
               </div>
             </div>
@@ -180,35 +191,35 @@ export const MentalGameView: React.FC = () => {
 
         {/* Right Col: Mental Reflection Journal */}
         <div className="space-y-4">
-          <div className="bg-[#121217] border border-[#242430] p-5 rounded-sm space-y-4">
+          <div className="bg-theme-card border border-theme p-5 rounded-sm space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <span className="text-[10px] uppercase font-mono-sport text-zinc-400 tracking-wider">
+                <span className="text-[10px] uppercase font-mono-sport text-theme-muted tracking-wider">
                   SELF-AWARENESS
                 </span>
-                <h3 className="text-base font-bold text-white font-display">
+                <h3 className="text-base font-bold text-theme-primary font-display">
                   Reflection Journal & Log
                 </h3>
               </div>
               <button
                 onClick={() => setShowJournalForm(!showJournalForm)}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-[#171720] hover:bg-[#20202e] border border-zinc-700 text-xs font-mono-sport text-zinc-200 rounded-sm"
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-theme-elevated hover:border-accent border border-theme text-xs font-mono-sport text-theme-primary rounded-sm cursor-pointer"
               >
-                <PlusCircle className="w-3.5 h-3.5 text-[#ccff00]" />
+                <PlusCircle className="w-3.5 h-3.5 text-accent" />
                 <span>{showJournalForm ? 'Cancel' : 'New Entry'}</span>
               </button>
             </div>
 
             {/* Entry Form */}
             {showJournalForm && (
-              <form onSubmit={handleSaveJournal} className="p-4 bg-[#171722] border border-[#2c2c3e] rounded-sm space-y-3">
+              <form onSubmit={handleSaveJournal} className="p-4 bg-theme-elevated border border-theme rounded-sm space-y-3">
                 <div className="grid grid-cols-2 gap-3 text-xs">
                   <div>
-                    <label className="text-zinc-400 font-mono-sport block mb-1">Focus Area:</label>
+                    <label className="text-theme-muted font-mono-sport block mb-1">Focus Area:</label>
                     <select
                       value={journalCategory}
                       onChange={e => setJournalCategory(e.target.value as any)}
-                      className="w-full p-2 bg-[#0e0e13] border border-[#272733] text-white rounded-sm"
+                      className="w-full p-2 bg-theme-card border border-theme text-theme-primary rounded-sm focus:border-[var(--accent)] focus:outline-hidden"
                     >
                       <option value="Confidence">Confidence & Belief</option>
                       <option value="Mistake Reflection">Mistake Reflection</option>
@@ -218,13 +229,13 @@ export const MentalGameView: React.FC = () => {
                     </select>
                   </div>
                   <div>
-                    <label className="text-zinc-400 font-mono-sport block mb-1">
+                    <label className="text-theme-muted font-mono-sport block mb-1">
                       Mindset State (1-5):
                     </label>
                     <select
                       value={journalMood}
                       onChange={e => setJournalMood(Number(e.target.value))}
-                      className="w-full p-2 bg-[#0e0e13] border border-[#272733] text-white rounded-sm"
+                      className="w-full p-2 bg-theme-card border border-theme text-theme-primary rounded-sm focus:border-[var(--accent)] focus:outline-hidden"
                     >
                       <option value={1}>1 - Frustrated / Struggling</option>
                       <option value={2}>2 - Low Confidence</option>
@@ -236,7 +247,7 @@ export const MentalGameView: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="text-xs text-zinc-400 font-mono-sport block mb-1">
+                  <label className="text-xs text-theme-muted font-mono-sport block mb-1">
                     What happened & how did you respond mentally?
                   </label>
                   <textarea
@@ -244,12 +255,12 @@ export const MentalGameView: React.FC = () => {
                     onChange={e => setJournalNotes(e.target.value)}
                     placeholder="Reflect honestly on your mental discipline, thoughts during mistakes, or pre-game nerves..."
                     rows={3}
-                    className="w-full p-2.5 bg-[#0a0a0d] border border-[#272733] text-xs text-white rounded-sm focus:border-[#ccff00] focus:outline-hidden"
+                    className="w-full p-2.5 bg-theme-card border border-theme text-xs text-theme-primary rounded-sm focus:border-[var(--accent)] focus:outline-hidden"
                   />
                 </div>
 
                 <div>
-                  <label className="text-xs text-zinc-400 font-mono-sport block mb-1">
+                  <label className="text-xs text-theme-muted font-mono-sport block mb-1">
                     Key Lesson / Breakthrough to take into the next session:
                   </label>
                   <input
@@ -257,14 +268,14 @@ export const MentalGameView: React.FC = () => {
                     value={journalBreakthrough}
                     onChange={e => setJournalBreakthrough(e.target.value)}
                     placeholder="e.g. Next time I give away the ball, 1 clap reset and sprint 5 meters to press."
-                    className="w-full p-2 bg-[#0a0a0d] border border-[#272733] text-xs text-white rounded-sm focus:border-[#ccff00] focus:outline-hidden"
+                    className="w-full p-2 bg-theme-card border border-theme text-xs text-theme-primary rounded-sm focus:border-[var(--accent)] focus:outline-hidden"
                   />
                 </div>
 
                 <div className="flex justify-end gap-2 pt-1">
                   <button
                     type="submit"
-                    className="px-4 py-2 bg-[#ccff00] text-black font-bold text-xs uppercase font-display rounded-sm hover:bg-[#b8e600]"
+                    className="px-4 py-2 btn-accent text-xs uppercase font-display rounded-sm cursor-pointer"
                   >
                     Save Reflection
                   </button>
@@ -275,24 +286,24 @@ export const MentalGameView: React.FC = () => {
             {/* Previous Journal Entries */}
             <div className="space-y-3">
               {user.mentalJournal.length === 0 ? (
-                <div className="p-6 text-center bg-[#0d0d12] rounded-sm border border-[#202028] text-xs text-zinc-400">
+                <div className="p-6 text-center bg-theme-elevated rounded-sm border border-theme text-xs text-theme-muted">
                   No reflection entries logged yet. Top footballers review their mental reactions weekly to eliminate emotional paralysis on the pitch.
                 </div>
               ) : (
                 user.mentalJournal.map(entry => (
                   <div
                     key={entry.id}
-                    className="p-3.5 bg-[#16161f] border border-[#252533] rounded-sm space-y-2"
+                    className="p-3.5 bg-theme-elevated border border-theme rounded-sm space-y-2"
                   >
                     <div className="flex items-center justify-between text-[11px] font-mono-sport">
-                      <span className="text-[#ccff00] font-bold uppercase">{entry.category}</span>
-                      <span className="text-zinc-500">
+                      <span className="text-accent font-bold uppercase">{entry.category}</span>
+                      <span className="text-theme-muted">
                         {new Date(entry.date).toLocaleDateString()}
                       </span>
                     </div>
-                    <p className="text-xs text-zinc-200 leading-relaxed">{entry.notes}</p>
+                    <p className="text-xs text-theme-primary leading-relaxed">{entry.notes}</p>
                     {entry.breakthrough && (
-                      <div className="text-[11px] text-emerald-400 font-mono-sport border-l-2 border-emerald-500 pl-2">
+                      <div className="text-[11px] text-emerald-600 dark:text-emerald-400 font-mono-sport bg-emerald-500/10 border border-emerald-500/30 rounded-xs px-2.5 py-1.5">
                         Lesson: {entry.breakthrough}
                       </div>
                     )}
