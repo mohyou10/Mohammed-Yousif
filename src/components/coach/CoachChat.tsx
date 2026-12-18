@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { ChatMessage, CoachMemoryItem, CoachSession } from '../../types';
+import { PromeLogo } from '../common/PromeLogo';
 
 const SESSIONS_KEY = 'prome_coach_sessions';
 const MEMORY_KEY = 'prome_coach_memory';
@@ -738,9 +739,7 @@ export const CoachChat: React.FC = () => {
             >
               <PanelLeftOpen className="w-4 h-4 text-accent" />
             </button>
-            <div className="w-9 h-9 rounded-sm bg-accent-solid font-black flex items-center justify-center font-display text-sm shrink-0">
-              PM
-            </div>
+            <PromeLogo size="sm" />
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs font-bold text-theme-primary font-display uppercase tracking-wider truncate">

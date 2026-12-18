@@ -11,6 +11,7 @@ import {
   ChevronDown,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { PromeLogo } from '../common/PromeLogo';
 
 export const TopNavigation: React.FC = () => {
   const {
@@ -139,19 +140,19 @@ export const TopNavigation: React.FC = () => {
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
         {/* PROME Wordmark */}
         <Link to="/home" className="flex items-center gap-2.5 sm:gap-3 group shrink-0">
-          <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xs bg-accent-solid font-black flex items-center justify-center font-display text-sm sm:text-base tracking-tighter shadow-xs group-hover:scale-105 transition-transform">
-            PM
-          </div>
-          <div>
-            <div className="text-theme-primary font-black tracking-wider text-base lg:text-lg font-display flex items-center">
-              <span>
-                PRO<span className="text-accent">ME</span>
-              </span>
-              <span className="text-[10px] uppercase font-mono-sport text-theme-muted tracking-widest hidden xl:inline-block ml-2.5 border-l border-theme pl-2.5">
-                Football Intelligence
-              </span>
-            </div>
-          </div>
+          <PromeLogo
+            size="md"
+            className="group-hover:scale-[1.02] transition-transform"
+            svgStyle={{
+              fontSize: '15px',
+              fontWeight: 'normal',
+              fontFamily: 'Verdana',
+              textAlign: 'left',
+            }}
+          />
+          <span className="text-[10px] uppercase font-mono-sport text-theme-muted tracking-widest hidden xl:inline-block border-l border-theme pl-2.5">
+            Football Intelligence
+          </span>
         </Link>
 
         {/* Right Controls */}
@@ -299,8 +300,8 @@ export const TopNavigation: React.FC = () => {
       {/* Mobile Navigation Drawer */}
       {mobileMenuOpen && (
         <div className="lg:hidden border-t border-theme bg-theme-main px-3 py-3 space-y-3 max-h-[calc(100vh-4rem)] overflow-y-auto">
-          <div className="flex items-center justify-between text-[10px] uppercase font-mono-sport text-theme-muted px-1 pb-1.5 border-b border-theme-subtle">
-            <span>PROME Navigation</span>
+          <div className="flex items-center justify-between text-[10px] uppercase font-mono-sport text-theme-muted px-1 pb-2 border-b border-theme-subtle">
+            <PromeLogo size="sm" />
             <span className="text-accent font-bold">{user.position}</span>
           </div>
 

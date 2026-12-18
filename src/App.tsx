@@ -8,6 +8,7 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-route
 import { AppProvider, useApp } from './context/AppContext';
 import { TopNavigation } from './components/layout/TopNavigation';
 import { ActiveSessionModal } from './components/training/ActiveSessionModal';
+import { PromeLogo } from './components/common/PromeLogo';
 import { Award, X } from 'lucide-react';
 import { ALL_BADGES } from './data/challenges';
 
@@ -68,6 +69,20 @@ const MainLayout: React.FC = () => {
             <Route path="*" element={<Navigate to="/home" replace />} />
           </Routes>
         </main>
+
+        <footer className="border-t border-theme-subtle bg-theme-card/40 py-4 px-4 lg:px-8">
+          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <PromeLogo size="sm" />
+              <span className="text-[11px] font-mono-sport text-theme-muted uppercase tracking-wider">
+                Personal AI Football Coach &amp; Development Platform
+              </span>
+            </div>
+            <span className="text-[11px] font-mono-sport text-theme-muted">
+              PROME Performance System
+            </span>
+          </div>
+        </footer>
       </div>
 
       <ActiveSessionModal />

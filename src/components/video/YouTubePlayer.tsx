@@ -16,6 +16,7 @@ import {
   getYouTubeEmbedUrl,
   getYouTubeThumbnailUrl
 } from '../../utils/youtube';
+import { PromeLogo } from '../common/PromeLogo';
 
 declare global {
   interface Window {
@@ -426,8 +427,9 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({
         ) : (
           <>
             {isLoading && (
-              <div className="absolute inset-0 bg-black/90 flex flex-col items-center justify-center z-10 gap-2.5">
-                <div className="w-9 h-9 border-2 border-white/20 border-t-[var(--accent)] rounded-full animate-spin" />
+              <div className="absolute inset-0 bg-black/90 flex flex-col items-center justify-center z-10 gap-3">
+                <PromeLogo size="sm" />
+                <div className="w-8 h-8 border-2 border-white/20 border-t-[var(--accent)] rounded-full animate-spin" />
                 <span className="text-xs font-mono-sport text-white uppercase tracking-wider">
                   Initializing Embedded Stream...
                 </span>

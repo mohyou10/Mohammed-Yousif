@@ -26,6 +26,7 @@ import { getAllMediaRecords, getMediaAuditSummary, updateClientMediaRecord } fro
 import { YouTubePlayer } from '../components/video/YouTubePlayer';
 import { extractYouTubeId } from '../utils/youtube';
 import { ACADEMY_PHOTOS } from '../assets/academyAssets';
+import { PromeLogo } from '../components/common/PromeLogo';
 
 export const MediaManagerPage: React.FC = () => {
   const [records, setRecords] = useState<ExerciseMediaRecord[]>([]);
@@ -458,9 +459,10 @@ export const MediaManagerPage: React.FC = () => {
         </div>
 
         {loading ? (
-          <div className="p-12 text-center text-xs font-mono-sport text-theme-muted">
-            <div className="w-8 h-8 border-2 border-theme border-t-[var(--accent)] rounded-full animate-spin mx-auto mb-3" />
-            Loading Central Media Database...
+          <div className="p-12 text-center text-xs font-mono-sport text-theme-muted flex flex-col items-center gap-3">
+            <PromeLogo size="md" />
+            <div className="w-8 h-8 border-2 border-theme border-t-[var(--accent)] rounded-full animate-spin" />
+            <span>Loading Central Media Database...</span>
           </div>
         ) : filteredRecords.length === 0 ? (
           <div className="p-12 text-center text-xs text-theme-muted">

@@ -16,6 +16,7 @@ import {
 import { useApp } from '../../context/AppContext';
 import { Position, SkillLevel } from '../../types';
 import { THEME_PRESETS, DEFAULT_ACCENT_COLOR, normalizeHex } from '../../utils/themeEngine';
+import { PromeLogo } from '../common/PromeLogo';
 
 export const SettingsView: React.FC = () => {
   const {
@@ -314,11 +315,10 @@ export const SettingsView: React.FC = () => {
             </div>
             <div className="p-3 rounded-sm bg-theme-card border border-theme space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold font-display text-theme-primary flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-accent" />
-                  <span>{theme === 'dark' ? 'Dark' : 'Light'} + {palette.accent.toUpperCase()}</span>
+                <PromeLogo size="sm" />
+                <span className="text-[11px] font-mono-sport text-accent font-bold">
+                  {theme === 'dark' ? 'Dark' : 'Light'} + {palette.accent.toUpperCase()}
                 </span>
-                <span className="text-[11px] font-mono-sport text-accent font-bold">78% Ready</span>
               </div>
               <div className="w-full h-1.5 rounded-full bg-theme-elevated overflow-hidden">
                 <div className="h-full rounded-full" style={{ width: '78%', backgroundColor: palette.accent }} />
